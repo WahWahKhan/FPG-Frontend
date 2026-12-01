@@ -3,6 +3,7 @@
 // Reads columns B, C, N-R and deduplicates by email, keeping the most recent row.
 
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { requireStaff } from '../../../lib/staffAuth';
 import type { CustomerSuggestion } from '../invoices/get-customers';
 
 // Simple in-memory cache: { data, fetchedAt }
@@ -84,6 +85,9 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  // Staff only (see lib/staffAuth.ts): customer data must never be public.
+  if (!requireStaff(req, res)) return;
+
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }

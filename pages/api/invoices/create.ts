@@ -1,7 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { requireStaff } from '../../../lib/staffAuth';
 import { appendInvoiceToSheet } from '../../../lib/google-sheets/google-sheets-service';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  // Staff only (see lib/staffAuth.ts): customer data must never be public.
+  if (!requireStaff(req, res)) return;
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }

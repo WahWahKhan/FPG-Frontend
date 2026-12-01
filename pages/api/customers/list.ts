@@ -1,6 +1,8 @@
 // pages/api/customers/list.ts
 // Server-side filtered customer list. Never dumps all 6500+ records to the client.
-// Reads from /public/customers.json (static, gzip-compressed by Vercel in transit).
+// Reads from /data/customers.json - PRIVATE (moved out of /public on 2026-12-01,
+// where anyone could download it). Imported so it is bundled into this server
+// route only; it is never served as a static file. Staff login required.
 //
 // Query params:
 //   q        - free text search (name or company), min 1 char
@@ -12,8 +14,8 @@
 //   limit    - records per page (default 50, max 100)
 
 import type { NextApiRequest, NextApiResponse } from 'next';
-import path from 'path';
-import fs from 'fs';
+import { requireStaff } from '../../../lib/staffAuth';
+import customersData from '../../../data/customers.json';
 
 // Compact record shape from customers.json
 interface CompactCustomer {
@@ -58,14 +60,14 @@ let cachedCustomers: CustomerRecord[] | null = null;
 
 function loadCustomers(): CustomerRecord[] {
   if (cachedCustomers) return cachedCustomers;
-  const filePath = path.join(process.cwd(), 'public', 'customers.json');
-  const raw = fs.readFileSync(filePath, 'utf-8');
-  const parsed = JSON.parse(raw);
-  cachedCustomers = (parsed.customers as CompactCustomer[]).map(expand);
+  cachedCustomers = ((customersData as { customers: CompactCustomer[] }).customers).map(expand);
   return cachedCustomers;
 }
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
+  // Staff only (see lib/staffAuth.ts): customer data must never be public.
+  if (!requireStaff(req, res)) return;
+
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -113,7 +115,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     const start = (page - 1) * limit;
     const paged = results.slice(start, start + limit);
 
-    res.setHeader('Cache-Control', 'public, max-age=3600'); // 1hr cache
+    res.setHeader('Cache-Control', 'private, no-store'); // personal data: never cache in shared caches
     return res.status(200).json({
       total,
       page,

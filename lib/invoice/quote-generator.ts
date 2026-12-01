@@ -9,7 +9,10 @@ import { COMPANY_LOGO_BASE64 } from './logo-base64';
 export const generateQuotePDF = (quoteData: QuoteData): jsPDF => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.width;
+  const pageHeight = doc.internal.pageSize.height;
   const margin = 15;
+  // Lowest y anything may be drawn at; the page-number line sits below it.
+  const pageBottom = pageHeight - 15;
   const colWidth = (pageWidth - 2 * margin) / 2;
 
   const safeText = (value: any): string => {
@@ -154,7 +157,7 @@ export const generateQuotePDF = (quoteData: QuoteData): jsPDF => {
 
   const tableBody: any[] = quoteData.items.map(item => {
     const hasDescription = item.description && item.description.trim();
-    const descLineCount = hasDescription ? doc.splitTextToSize(item.description || '', colWidth - 10).length : 0;
+    const descLineCount = hasDescription ? doc.splitTextToSize(item.description || '', colWidth - 16, { fontSize: 7.5 }).length : 0;
     return [
       {
         content: safeText(item.name),
@@ -201,7 +204,10 @@ export const generateQuotePDF = (quoteData: QuoteData): jsPDF => {
         }
       }
     },
-    margin: { left: margin, right: margin },
+    // Keep rows off the page-number line, and never split one product row
+    // across two pages (its description is drawn separately in didDrawCell).
+    margin: { left: margin, right: margin, top: 15, bottom: 18 },
+    rowPageBreak: 'avoid',
     didDrawCell: function (data) {
       if (data.section === 'body' && data.column.index === 0) {
         const item = quoteData.items[data.row.index];
@@ -229,10 +235,17 @@ export const generateQuotePDF = (quoteData: QuoteData): jsPDF => {
   // FOOTER SECTION — Validity Note (Left) + Totals (Right)
   // ============================================================================
 
-  const footerY = (doc as any).lastAutoTable.finalY + 10;
+  let footerY = (doc as any).lastAutoTable.finalY + 10;
 
   const boxWidth = colWidth - 5;
   const boxHeight = quoteData.discount > 0 ? 62 : 56;
+
+  // The table paginates itself, but these boxes did not: on a long order they
+  // ran off the bottom of page 1 and cut off GST/Total. Move them to a new page.
+  if (footerY + boxHeight > pageBottom) {
+    doc.addPage();
+    footerY = 20;
+  }
 
   // Left side — Quotation validity note box (instead of bank details)
   doc.setFillColor(245, 245, 245);
@@ -298,13 +311,39 @@ export const generateQuotePDF = (quoteData: QuoteData): jsPDF => {
   doc.setTextColor(0, 0, 0);
 
   if (quoteData.notes) {
-    const notesY = footerY + boxHeight + 8;
+    let notesY = footerY + boxHeight + 8;
+    if (notesY + 10 > pageBottom) {
+      doc.addPage();
+      notesY = 20;
+    }
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
     doc.text('Notes:', margin, notesY);
     doc.setFont('helvetica', 'normal');
-    const splitNotes = doc.splitTextToSize(safeText(quoteData.notes), pageWidth - 2 * margin);
-    doc.text(splitNotes, margin, notesY + 5);
+    const splitNotes: string[] = doc.splitTextToSize(safeText(quoteData.notes), pageWidth - 2 * margin);
+    let noteLineY = notesY + 5;
+    splitNotes.forEach((line) => {
+      if (noteLineY > pageBottom) {
+        doc.addPage();
+        noteLineY = 20;
+      }
+      doc.text(line, margin, noteLineY);
+      noteLineY += 4;
+    });
+  }
+
+
+  // Page numbers, only when the document runs past one page.
+  const pageCount = doc.getNumberOfPages();
+  if (pageCount > 1) {
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(120, 120, 120);
+      doc.text(`${safeText(quoteData.quoteNumber)}  -  Page ${i} of ${pageCount}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+    }
+    doc.setTextColor(0, 0, 0);
   }
 
   return doc;

@@ -25,10 +25,21 @@ import QuoteControls from '../components/invoice/QuoteControls';
 import ProductSearchWidget from '../components/invoice/ProductSearchWidget';
 import InvoiceTrackingTable from '../components/invoice/InvoiceTrackingTable';
 import CustomerDirectory from '../components/invoice/CustomerDirectory';
+import StaffGate from '../components/invoice/StaffGate';
 
 const SHEET_ID = process.env.NEXT_PUBLIC_INVOICE_SHEET_ID || '';
 
-export default function InvoiceBuilder() {
+// Staff-only page: the builder (and its customer-data API calls) only mounts
+// after the staff passphrase is accepted. See lib/staffAuth.ts.
+export default function InvoiceBuilderPage() {
+  return (
+    <StaffGate>
+      <InvoiceBuilder />
+    </StaffGate>
+  );
+}
+
+function InvoiceBuilder() {
   const router = useRouter();
   const [items, setItems] = useState<InvoiceLineItem[]>([]);
   const [customer, setCustomer] = useState<InvoiceCustomer>({

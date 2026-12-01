@@ -11,6 +11,8 @@ export const generateInvoicePDF = (invoiceData: SupplierInvoiceData): jsPDF => {
   const pageWidth = doc.internal.pageSize.width;
   const pageHeight = doc.internal.pageSize.height;
   const margin = 15;
+  // Lowest y anything may be drawn at; the page-number line sits below it.
+  const pageBottom = pageHeight - 15;
   const colWidth = (pageWidth - 2 * margin) / 2;
 
   // Helper to safely convert values to strings for jsPDF
@@ -176,7 +178,9 @@ export const generateInvoicePDF = (invoiceData: SupplierInvoiceData): jsPDF => {
           fontSize: 9,
           fontStyle: 'bold',
           // If has description, increase cell height
-          minCellHeight: hasDescription ? 12 : undefined
+          minCellHeight: hasDescription
+            ? Math.max(12, 8 + doc.splitTextToSize(item.description || '', colWidth - 16, { fontSize: 7.5 }).length * 3.5)
+            : undefined
         }
       },
       safeText(item.quantity),
@@ -217,7 +221,10 @@ export const generateInvoicePDF = (invoiceData: SupplierInvoiceData): jsPDF => {
         }
       }
     },
-    margin: { left: margin, right: margin },
+    // Keep rows off the page-number line, and never split one product row
+    // across two pages (its description is drawn separately in didDrawCell).
+    margin: { left: margin, right: margin, top: 15, bottom: 18 },
+    rowPageBreak: 'avoid',
     didDrawCell: function(data) {
       // Only draw description for body cells in first column
       if (data.section === 'body' && data.column.index === 0) {
@@ -256,11 +263,20 @@ export const generateInvoicePDF = (invoiceData: SupplierInvoiceData): jsPDF => {
   // FOOTER SECTION - Payment Details (Left) + Totals (Right)
   // ============================================================================
   
-  const footerY = (doc as any).lastAutoTable.finalY + 10;
+  let footerY = (doc as any).lastAutoTable.finalY + 10;
   
   // Left side - Payment Details Box
   const boxWidth = colWidth - 5;
-  const boxHeight = invoiceData.discount > 0 ? 62 : 56;
+  // Sized to the content (was 62/56 with ~18mm of empty space), so typical
+  // invoices keep the totals on page 1.
+  const boxHeight = invoiceData.discount > 0 ? 48 : 42;
+
+  // The table paginates itself, but these boxes did not: on a long order they
+  // ran off the bottom of page 1 and cut off GST/Total. Move them to a new page.
+  if (footerY + boxHeight > pageBottom) {
+    doc.addPage();
+    footerY = 20;
+  }
   
   doc.setFillColor(245, 245, 245);
   doc.rect(margin, footerY, boxWidth, boxHeight, 'F');
@@ -324,13 +340,39 @@ export const generateInvoicePDF = (invoiceData: SupplierInvoiceData): jsPDF => {
 
   // Optional Notes Section (if needed)
   if (invoiceData.notes) {
-    const notesY = footerY + boxHeight + 8;
+    let notesY = footerY + boxHeight + 8;
+    if (notesY + 10 > pageBottom) {
+      doc.addPage();
+      notesY = 20;
+    }
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
     doc.text('Notes:', margin, notesY);
     doc.setFont('helvetica', 'normal');
-    const splitNotes = doc.splitTextToSize(safeText(invoiceData.notes), pageWidth - 2 * margin);
-    doc.text(splitNotes, margin, notesY + 5);
+    const splitNotes: string[] = doc.splitTextToSize(safeText(invoiceData.notes), pageWidth - 2 * margin);
+    let noteLineY = notesY + 5;
+    splitNotes.forEach((line) => {
+      if (noteLineY > pageBottom) {
+        doc.addPage();
+        noteLineY = 20;
+      }
+      doc.text(line, margin, noteLineY);
+      noteLineY += 4;
+    });
+  }
+
+
+  // Page numbers, only when the document runs past one page.
+  const pageCount = doc.getNumberOfPages();
+  if (pageCount > 1) {
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(120, 120, 120);
+      doc.text(`${safeText(invoiceData.invoiceNumber)}  -  Page ${i} of ${pageCount}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+    }
+    doc.setTextColor(0, 0, 0);
   }
 
   return doc;

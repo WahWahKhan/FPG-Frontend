@@ -16,7 +16,7 @@ const Home: NextPage<HomeProps> = ({ bannerItems, bannerAsOf }) => {
   return (
     <>
       <Head>
-        <title>Hydraulic Hoses, Fittings & Tube Bending | Wangaratta VIC | FluidPower Group</title>
+        <title>FluidPower Group | Hydraulic Hoses, Fittings & Tube Bending | Wangaratta VIC</title>
         <meta name="description" content="Hydraulic hoses, fittings, adapters and tube bending from Wangaratta VIC. Build custom hoses and tractor hydraulic kits online with Suite360. Call 03 4720 3323." />
       </Head>
       <div className="flex flex-col w-full">
