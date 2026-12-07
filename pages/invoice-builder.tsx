@@ -26,6 +26,7 @@ import ProductSearchWidget from '../components/invoice/ProductSearchWidget';
 import InvoiceTrackingTable from '../components/invoice/InvoiceTrackingTable';
 import CustomerDirectory from '../components/invoice/CustomerDirectory';
 import StaffGate from '../components/invoice/StaffGate';
+import SectionCard from '../components/invoice/SectionCard';
 
 const SHEET_ID = process.env.NEXT_PUBLIC_INVOICE_SHEET_ID || '';
 
@@ -64,6 +65,9 @@ function InvoiceBuilder() {
 
   // Invoice builder collapsible
   const [builderOpen, setBuilderOpen] = useState(false);
+
+  // Phone/tablet product browser drawer (desktop shows it as a sidebar)
+  const [productsOpen, setProductsOpen] = useState(false);
 
   // Refresh trigger for tracking table after invoice is created
   const [trackingRefresh, setTrackingRefresh] = useState(0);
@@ -268,6 +272,16 @@ function InvoiceBuilder() {
     shippingCharge >= 0 &&
     items.length > 0;
 
+  // Re-generating after a correction keeps the same invoice/quote number, so the
+  // tracker updates its one row instead of gaining a second one (that is how
+  // INV-1796201128989 and INV-1796201436911 became two rows for one order).
+  // A different customer email, or "Generate another", gets a new number.
+  const reuseDocNumber = (prevNumber?: string, prevEmail?: string) => {
+    if (!prevNumber) return undefined;
+    const same = (prevEmail || '').trim().toLowerCase() === customer.email.trim().toLowerCase();
+    return same ? prevNumber : undefined;
+  };
+
   // ── Invoice generation ──
   const handleGenerate = () => {
     if (!canGenerate) return;
@@ -275,7 +289,7 @@ function InvoiceBuilder() {
     const activeDate = getActiveDate();
 
     if (isQuoteMode) {
-      const quoteNumber = `QUO-${Date.now()}`;
+      const quoteNumber = reuseDocNumber(lastGeneratedQuote?.quoteNumber, lastGeneratedQuote?.customer.email) || `QUO-${Date.now()}`;
       const expiryDate = manualExpiryDate || calculateExpiryDate(activeDate, quoteValidFor);
 
       const quoteData: QuoteData = {
@@ -310,7 +324,7 @@ function InvoiceBuilder() {
         alert('Error generating quotation. Please try again.');
       }
     } else {
-      const invoiceNumber = `INV-${Date.now()}`;
+      const invoiceNumber = reuseDocNumber(lastGeneratedInvoice?.invoiceNumber, lastGeneratedInvoice?.customer.email) || `INV-${Date.now()}`;
       const dueDate = calculateDueDate(activeDate, paymentTerms);
 
       const invoiceData: SupplierInvoiceData = {
@@ -371,7 +385,11 @@ function InvoiceBuilder() {
       });
       const result = await res.json();
       if (res.ok && result.success) {
-        alert('✅ Invoice synced to tracker successfully.');
+        alert(result.updated
+          ? 'ℹ️ This invoice was already in the tracker. Its row has been updated with the latest details (no second row added).'
+          : result.alreadyExists
+            ? 'ℹ️ This invoice is already in the tracker and marked paid, so it was left as it is.'
+            : '✅ Invoice synced to tracker successfully.');
         setTrackingRefresh(n => n + 1);
       } else {
         alert('⚠️ Failed to sync invoice to tracker. Please try again.');
@@ -434,10 +452,34 @@ function InvoiceBuilder() {
   };
 
   // Header label changes based on mode
-  const builderTitle = isQuoteMode ? '📋 Create New Quotation' : '📄 Create New Invoice';
+  const builderTitle = isQuoteMode ? 'Create New Quotation' : 'Create New Invoice';
   const builderSubtitle = isQuoteMode
-    ? 'Fill in customer details and line items for a quote'
-    : 'Fill in customer details and line items';
+    ? 'Quotation mode · customer details and line items'
+    : 'Customer details and line items';
+
+  const quoteToggle = (
+    <label
+      className={`flex items-center gap-2 cursor-pointer rounded-full border px-3 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+        isQuoteMode
+          ? 'border-primary bg-primary text-zinc-900'
+          : 'border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400'
+      }`}
+      title="Switch between Invoice and Quotation mode"
+    >
+      <input
+        type="checkbox"
+        checked={isQuoteMode}
+        onChange={e => {
+          setIsQuoteMode(e.target.checked);
+          setHasGenerated(false);
+          setLastGeneratedInvoice(null);
+          setLastGeneratedQuote(null);
+        }}
+        className="w-4 h-4 rounded border-zinc-400 text-zinc-900 focus:ring-zinc-900 cursor-pointer"
+      />
+      <span className="whitespace-nowrap">Quotation</span>
+    </label>
+  );
 
   return (
     <>
@@ -446,200 +488,216 @@ function InvoiceBuilder() {
         <meta name="robots" content="noindex, nofollow" />
       </Head>
 
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-zinc-50">
         {/* Toast */}
         {toastMessage && (
-          <div className="fixed top-4 right-4 z-50 animate-fade-in">
-            <div className="bg-green-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-2">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              <span className="font-medium">{toastMessage}</span>
+          <div className="fixed top-4 inset-x-4 sm:inset-x-auto sm:right-4 z-[1001] animate-fade-in" role="status">
+            <div className="bg-zinc-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 ring-1 ring-primary/40">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-zinc-900">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+              <span className="font-medium text-sm">{toastMessage}</span>
             </div>
           </div>
         )}
 
-        {/* Split Screen Layout */}
-        <div className="flex gap-0 min-h-screen">
+        {/* Split layout on desktop; single column on tablet/phone */}
+        <div className="lg:flex min-h-screen">
 
-          {/* LEFT SIDEBAR: Product Browser */}
-          <div className="w-[35%] border-r border-gray-300 bg-white sticky top-0 h-screen overflow-y-auto">
+          {/* LEFT SIDEBAR: Product Browser (desktop only; phones use the drawer below) */}
+          <aside className="hidden lg:block lg:w-[34%] xl:w-[30%] shrink-0 border-r border-zinc-200 bg-white lg:sticky lg:top-0 lg:h-screen overflow-y-auto">
             <div className="p-6">
               <ProductSearchWidget onAddProduct={handleAddProduct} />
             </div>
-          </div>
+          </aside>
 
-          {/* RIGHT SECTION */}
-          <div className="w-[65%] overflow-y-auto">
-            <div className="py-8 px-4">
-              <div className="max-w-5xl mx-auto">
+          {/* MAIN */}
+          <main className="flex-1 min-w-0">
+            <div className="py-4 px-3 sm:py-8 sm:px-6">
+              <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
 
-                {/* Page title */}
-                <div className="text-center mb-8">
-                  <h1 className="text-3xl font-bold text-gray-800">FluidPower Group</h1>
-                  <p className="text-2xl font-semibold text-gray-700 mt-1">Supplier Invoice Builder</p>
-                  <p className="text-sm text-gray-600 mt-2">Create custom invoices and quotations for customers</p>
-                </div>
-
-                {/* ── 1. Invoice Tracking Table (always visible at top) ── */}
-                {SHEET_ID && (
-                  <div className="mb-6">
-                    <InvoiceTrackingTable
-                      sheetId={SHEET_ID}
-                      onSendReminder={() => {}}
-                      onMarkAsPaid={() => {}}
-                      refreshTrigger={trackingRefresh}
-                    />
+                {/* Page header */}
+                <header className="relative overflow-hidden rounded-2xl bg-zinc-900 px-5 py-6 sm:px-8 sm:py-8 shadow-sm">
+                  <span className="absolute inset-x-0 top-0 h-1.5 bg-primary" aria-hidden="true" />
+                  <span
+                    className="pointer-events-none absolute -right-10 -bottom-16 h-48 w-48 rounded-full bg-primary/10"
+                    aria-hidden="true"
+                  />
+                  <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.25em] text-primary">FluidPower Group · Staff</p>
+                  <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-white">Supplier Invoice Builder</h1>
+                  <p className="mt-1 text-sm text-zinc-300">Create, track and email tax invoices and quotations for customers.</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBuilderOpen(true)}
+                      className="glass-btn glass-btn-gold rounded-full px-5 py-2 text-sm font-semibold"
+                    >
+                      + New {isQuoteMode ? 'quotation' : 'invoice'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setProductsOpen(true)}
+                      className="glass-btn glass-btn-dark lg:hidden rounded-full px-5 py-2 text-sm font-semibold"
+                    >
+                      Browse products
+                    </button>
                   </div>
+                </header>
+
+                {/* ── 1. Invoice Tracking Table ── */}
+                {SHEET_ID && (
+                  <InvoiceTrackingTable
+                    sheetId={SHEET_ID}
+                    refreshTrigger={trackingRefresh}
+                  />
                 )}
 
-                {/* ── 2. Invoice / Quote Builder — collapsible ── */}
-                <div className="rounded-2xl shadow-md overflow-hidden mb-6">
-                  <button
-                    onClick={() => setBuilderOpen(o => !o)}
-                    className="w-full px-6 py-2.5 flex items-center justify-between text-left relative transition-all"
-                    style={{
-                      background: isQuoteMode
-                        ? "radial-gradient(ellipse at top, rgba(167, 139, 250, 0.95) 0%, rgba(139, 92, 246, 0.92) 50%, rgba(109, 40, 217, 0.96) 100%)"
-                        : "radial-gradient(ellipse at top, rgba(255, 222, 110, 0.95) 0%, rgba(236, 180, 68, 0.92) 50%, rgba(210, 155, 50, 0.96) 100%)",
-                      backdropFilter: "blur(12px)",
-                      WebkitBackdropFilter: "blur(12px)",
-                      border: isQuoteMode
-                        ? "1px solid rgba(196, 181, 253, 0.7)"
-                        : "1px solid rgba(255, 235, 130, 0.7)",
-                      boxShadow: isQuoteMode
-                        ? "inset 0 2px 0 rgba(255,255,255,0.75), inset 0 4px 12px rgba(255,255,255,0.3), inset 0 -2px 0 rgba(109,40,217,0.4)"
-                        : "inset 0 2px 0 rgba(255,255,255,0.75), inset 0 4px 12px rgba(255,255,255,0.3), inset 0 -2px 0 rgba(170,120,20,0.4)"
-                    }}
-                    onMouseEnter={e => {
-                      const b = e.currentTarget as HTMLButtonElement;
-                      b.style.filter = "brightness(1.06)";
-                    }}
-                    onMouseLeave={e => {
-                      const b = e.currentTarget as HTMLButtonElement;
-                      b.style.filter = "";
-                    }}
-                    aria-expanded={builderOpen}
-                  >
-                    <span style={{ position:"absolute", top:"2px", left:"16px", right:"16px", height:"45%", background:"linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0.2) 50%, transparent 100%)", borderRadius:"40px 40px 20px 20px", pointerEvents:"none" }} />
-                    <div>
-                      <h2 className="text-2xl font-bold text-gray-900">{builderTitle}</h2>
-                      <p className="text-gray-700 text-sm mt-1">{builderSubtitle}</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {/* Quote Mode Toggle */}
-                      <label
-                        className="flex items-center gap-2 cursor-pointer z-10"
-                        onClick={e => e.stopPropagation()}
-                        title="Switch between Invoice and Quotation mode"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isQuoteMode}
-                          onChange={e => {
-                            setIsQuoteMode(e.target.checked);
-                            setHasGenerated(false);
-                            setLastGeneratedInvoice(null);
-                            setLastGeneratedQuote(null);
-                          }}
-                          className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500 cursor-pointer"
-                        />
-                        <span className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-                          Generate as Quotation
-                        </span>
-                      </label>
-                      <svg
-                        className={`w-6 h-6 text-gray-900 transition-transform ${builderOpen ? 'rotate-180' : ''}`}
-                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                {/* ── 2. Invoice / Quote Builder ── */}
+                <SectionCard
+                  icon={isQuoteMode ? 'quote' : 'document'}
+                  title={builderTitle}
+                  subtitle={builderSubtitle}
+                  open={builderOpen}
+                  onToggle={() => setBuilderOpen(o => !o)}
+                  actions={quoteToggle}
+                  tone={isQuoteMode ? 'dark' : 'light'}
+                >
+                  <div className="bg-zinc-50/60 p-3 sm:p-5 space-y-4 sm:space-y-6">
+                    {/* Phones/tablets: products are in a drawer, so offer it here too */}
+                    <button
+                      type="button"
+                      onClick={() => setProductsOpen(true)}
+                      className="lg:hidden w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary bg-amber-50 hover:bg-amber-100 px-4 py-3 text-sm font-semibold text-zinc-900 transition-colors"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                       </svg>
-                    </div>
-                  </button>
+                      Add products from catalogue
+                    </button>
 
-                  {builderOpen && (
-                    <div className="bg-white p-4">
-                      <CustomerDetailsForm
-                        customer={customer}
-                        shippingAddress={shippingAddress}
-                        poNumber={poNumber}
-                        paymentTerms={paymentTerms}
-                        discount={discount}
-                        shippingCharge={shippingCharge}
-                        notes={notes}
-                        onCustomerChange={setCustomer}
-                        onShippingAddressChange={setShippingAddress}
-                        onPONumberChange={setPONumber}
-                        onPaymentTermsChange={setPaymentTerms}
-                        onDiscountChange={setDiscount}
-                        onShippingChargeChange={setShippingCharge}
-                        onNotesChange={setNotes}
-                        isQuoteMode={isQuoteMode}
-                        manualDate={manualDate}
-                        onManualDateChange={setManualDate}
-                        quoteValidFor={quoteValidFor}
-                        onQuoteValidForChange={setQuoteValidFor}
-                        manualExpiryDate={manualExpiryDate}
-                        onManualExpiryDateChange={setManualExpiryDate}
+                    <CustomerDetailsForm
+                      customer={customer}
+                      shippingAddress={shippingAddress}
+                      poNumber={poNumber}
+                      paymentTerms={paymentTerms}
+                      discount={discount}
+                      shippingCharge={shippingCharge}
+                      notes={notes}
+                      onCustomerChange={setCustomer}
+                      onShippingAddressChange={setShippingAddress}
+                      onPONumberChange={setPONumber}
+                      onPaymentTermsChange={setPaymentTerms}
+                      onDiscountChange={setDiscount}
+                      onShippingChargeChange={setShippingCharge}
+                      onNotesChange={setNotes}
+                      isQuoteMode={isQuoteMode}
+                      manualDate={manualDate}
+                      onManualDateChange={setManualDate}
+                      quoteValidFor={quoteValidFor}
+                      onQuoteValidForChange={setQuoteValidFor}
+                      manualExpiryDate={manualExpiryDate}
+                      onManualExpiryDateChange={setManualExpiryDate}
+                    />
+
+                    <InvoiceItemsEditor
+                      items={items}
+                      onItemsChange={setItems}
+                    />
+
+                    <InvoicePreview invoiceData={previewData} isQuoteMode={isQuoteMode} />
+
+                    {isQuoteMode ? (
+                      <QuoteControls
+                        onGenerate={handleGenerate}
+                        onGenerateAnother={handleGenerateAnother}
+                        canGenerate={canGenerate}
+                        hasGenerated={hasGenerated}
+                        customerEmail={customer.email}
+                        lastGeneratedQuote={lastGeneratedQuote}
+                        onSyncToTracker={handleSyncQuoteToTracker}
                       />
-
-                      <InvoiceItemsEditor
-                        items={items}
-                        onItemsChange={setItems}
+                    ) : (
+                      <InvoiceControls
+                        onGenerate={handleGenerate}
+                        onGenerateAnother={handleGenerateAnother}
+                        canGenerate={canGenerate}
+                        hasGenerated={hasGenerated}
+                        customerEmail={customer.email}
+                        lastGeneratedInvoice={lastGeneratedInvoice}
+                        onSyncToTracker={handleSyncToTracker}
                       />
+                    )}
 
-                      <InvoicePreview invoiceData={previewData} />
-
-                      {isQuoteMode ? (
-                        <QuoteControls
-                          onGenerate={handleGenerate}
-                          onGenerateAnother={handleGenerateAnother}
-                          canGenerate={canGenerate}
-                          hasGenerated={hasGenerated}
-                          customerEmail={customer.email}
-                          lastGeneratedQuote={lastGeneratedQuote}
-                          onSyncToTracker={handleSyncQuoteToTracker}
-                        />
-                      ) : (
-                        <InvoiceControls
-                          onGenerate={handleGenerate}
-                          onGenerateAnother={handleGenerateAnother}
-                          canGenerate={canGenerate}
-                          hasGenerated={hasGenerated}
-                          customerEmail={customer.email}
-                          lastGeneratedInvoice={lastGeneratedInvoice}
-                          onSyncToTracker={handleSyncToTracker}
-                        />
-                      )}
-
-                      {hasGenerated && (
-                        <div className={`border-2 rounded-lg p-6 text-center mt-4 ${
-                          isQuoteMode
-                            ? 'bg-purple-50 border-purple-500'
-                            : 'bg-green-50 border-green-500'
-                        }`}>
-                          <h3 className={`text-xl font-bold mb-2 ${isQuoteMode ? 'text-purple-800' : 'text-green-800'}`}>
-                            {isQuoteMode ? 'Quotation Generated' : 'Invoice Generated'}
-                          </h3>
-                          <p className={`mb-4 ${isQuoteMode ? 'text-purple-700' : 'text-green-700'}`}>
-                            PDF has been downloaded. You can now email it to your customer.
-                          </p>
-                          <p className={`text-sm ${isQuoteMode ? 'text-purple-600' : 'text-green-600'}`}>
-                            Ready to create another {isQuoteMode ? 'quotation' : 'invoice'}?
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                    {hasGenerated && (
+                      <div className="rounded-2xl border border-primary bg-amber-50 p-5 sm:p-6 text-center">
+                        <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 text-primary">
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                          </svg>
+                        </span>
+                        <h3 className="text-lg sm:text-xl font-bold text-zinc-900 mb-1">
+                          {isQuoteMode ? 'Quotation generated' : 'Invoice generated'}
+                        </h3>
+                        <p className="text-sm text-zinc-700">
+                          The PDF has been downloaded. You can now email it to your customer.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </SectionCard>
 
                 {/* ── 3. Customer Directory ── */}
                 <CustomerDirectory onSelectForInvoice={handleSelectForInvoice} />
 
               </div>
             </div>
-          </div>
+          </main>
         </div>
+
+        {/* Phone/tablet: floating "Products" button (left side; the chat button sits on the right) */}
+        <button
+          type="button"
+          onClick={() => setProductsOpen(true)}
+          className="glass-btn glass-btn-ink lg:hidden fixed left-4 bottom-[60px] z-[998] flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold"
+          aria-label="Browse products"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          Products
+          {items.length > 0 && (
+            <span className="rounded-full bg-primary px-1.5 text-xs text-zinc-900">{items.length}</span>
+          )}
+        </button>
+
+        {/* Phone/tablet: product browser drawer */}
+        {productsOpen && (
+          <div className="lg:hidden fixed inset-0 z-[1000]" role="dialog" aria-modal="true" aria-label="Product browser">
+            <div className="absolute inset-0 bg-black/50" onClick={() => setProductsOpen(false)} />
+            <div className="absolute inset-x-0 bottom-0 flex h-[85vh] flex-col rounded-t-2xl bg-white shadow-2xl">
+              <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
+                <div>
+                  <p className="font-bold text-zinc-900">Add products</p>
+                  <p className="text-xs text-zinc-500">
+                    {items.length} item{items.length !== 1 ? 's' : ''} on this {isQuoteMode ? 'quote' : 'invoice'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProductsOpen(false)}
+                  className="glass-btn glass-btn-ink rounded-full px-4 py-2 text-sm font-semibold"
+                >
+                  Done
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto overscroll-contain p-4">
+                <ProductSearchWidget onAddProduct={handleAddProduct} />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

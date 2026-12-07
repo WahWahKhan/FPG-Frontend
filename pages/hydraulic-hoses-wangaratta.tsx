@@ -1,7 +1,9 @@
-import { NextPage } from "next";
+import type { GetStaticProps, NextPage } from "next";
 import Head from "next/head";
 import Image from "next/image";
 import GlassButton from "@/modules/GlassButton";
+import GoogleRatingBadge from "@/modules/GoogleRatingBadge";
+import { getGoogleRating, type GoogleRating } from "../lib/google-reviews/getGoogleRating";
 
 // Local landing page for "hydraulic hoses / fittings / tube bending Wangaratta"
 // searches, and the destination for the local Google Ads campaign.
@@ -118,7 +120,9 @@ const breadcrumbJsonLd = {
 const pill =
   "inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-sm text-slate-700 shadow-sm backdrop-blur-sm";
 
-const WangarattaPage: NextPage = () => {
+type WangarattaProps = { googleRating: GoogleRating };
+
+const WangarattaPage: NextPage<WangarattaProps> = ({ googleRating }) => {
   return (
     <>
       <Head>
@@ -169,18 +173,10 @@ const WangarattaPage: NextPage = () => {
                 <GlassButton href={PHONE_TEL}>Call {PHONE_DISPLAY}</GlassButton>
                 <GlassButton href="/suite360">Build online with Suite360</GlassButton>
               </div>
-              <a
-                href="https://maps.app.goo.gl/GDwwS9JjkjVnNK1BA"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="5.0 stars from 19 Google reviews. Opens our Google Maps listing"
+              <GoogleRatingBadge
+                rating={googleRating}
                 className={`${pill} w-fit transition-colors hover:bg-white hover:text-black`}
-              >
-                <span aria-hidden="true" className="tracking-wider text-amber-500">★★★★★</span>
-                <span className="font-semibold text-black">5.0</span>
-                <span aria-hidden="true" className="text-slate-400">·</span>
-                <span>19 Google reviews</span>
-              </a>
+              />
             </div>
             <div className="overflow-hidden rounded-3xl border border-black/10 shadow-2xl">
               <Image
@@ -319,6 +315,14 @@ const WangarattaPage: NextPage = () => {
       </div>
     </>
   );
+};
+
+// ISR so the Google review badge stays current. The page is rebuilt at most once
+// an hour; getGoogleRating() itself asks Google at most every 12 hours (Upstash
+// cache) and never throws, so a Google outage can't break this page.
+export const getStaticProps: GetStaticProps<WangarattaProps> = async () => {
+  const googleRating = await getGoogleRating();
+  return { props: { googleRating }, revalidate: 3600 };
 };
 
 export default WangarattaPage;

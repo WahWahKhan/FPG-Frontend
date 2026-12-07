@@ -62,7 +62,7 @@ const ProductTableView: React.FC<ProductTableViewProps> = ({
       <div className="flex items-center gap-2 pb-3 border-b border-gray-200">
         <button
           onClick={onBack}
-          className="text-gray-600 hover:text-gray-800 text-sm font-medium"
+          className="btn-plain px-1 py-1 text-gray-600 hover:text-gray-800 text-sm font-medium"
         >
           ← Back
         </button>

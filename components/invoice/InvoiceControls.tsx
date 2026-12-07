@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/router';
 import { API_BASE_URL } from '../../lib/checkout/checkout-config';
+import DocumentActions from './DocumentActions';
 
 interface InvoiceControlsProps {
   onGenerate: () => void;
@@ -184,197 +185,24 @@ export default function InvoiceControls({
   };
 
   return (
-    <>
-      <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          {!hasGenerated ? (
-            <button
-              onClick={onGenerate}
-              disabled={!canGenerate}
-              className={`cursor-pointer transition-all duration-300 inline-block font-bold text-lg ${
-                !canGenerate ? 'opacity-50 cursor-not-allowed' : ''
-              }`}
-              style={{
-                padding: "16px 32px",
-                borderRadius: "40px",
-                minWidth: "220px",
-                background: canGenerate 
-                  ? "radial-gradient(ellipse at center, rgba(250, 204, 21, 0.9) 20%, rgba(250, 204, 21, 0.7) 60%, rgba(255, 215, 0, 0.8) 100%), rgba(250, 204, 21, 0.6)"
-                  : "rgba(229, 231, 235, 0.5)",
-                backdropFilter: canGenerate ? "blur(15px)" : "none",
-                border: canGenerate ? "1px solid rgba(255, 215, 0, 0.9)" : "1px solid rgba(209, 213, 219, 0.5)",
-                color: canGenerate ? "#000" : "#9CA3AF",
-                boxShadow: canGenerate 
-                  ? "0 10px 30px rgba(250, 204, 21, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.8), inset 0 3px 10px rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(255, 215, 0, 0.4)"
-                  : "none"
-              }}
-              onMouseEnter={(e) => {
-                if (canGenerate) {
-                  e.currentTarget.style.transform = "translateY(-2px) scale(1.02)";
-                  e.currentTarget.style.boxShadow = "0 15px 40px rgba(250, 204, 21, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.9), inset 0 4px 12px rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(255, 215, 0, 0.5)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (canGenerate) {
-                  e.currentTarget.style.transform = "translateY(0px) scale(1)";
-                  e.currentTarget.style.boxShadow = "0 10px 30px rgba(250, 204, 21, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.8), inset 0 3px 10px rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(255, 215, 0, 0.4)";
-                }
-              }}
-            >
-              Generate Invoice PDF
-            </button>
-          ) : (
-            <>
-              <button
-                onClick={onGenerateAnother}
-                className="cursor-pointer transition-all duration-300 inline-block font-bold text-base"
-                style={{
-                  padding: "14px 24px",
-                  borderRadius: "40px",
-                  flex: "1 1 0",
-                  minWidth: "0",
-                  background: "radial-gradient(ellipse at center, rgba(250, 204, 21, 0.9) 20%, rgba(250, 204, 21, 0.7) 60%, rgba(255, 215, 0, 0.8) 100%), rgba(250, 204, 21, 0.6)",
-                  backdropFilter: "blur(15px)",
-                  border: "1px solid rgba(255, 215, 0, 0.9)",
-                  color: "#000",
-                  boxShadow: "0 10px 30px rgba(250, 204, 21, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.8), inset 0 3px 10px rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(255, 215, 0, 0.4)"
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = "translateY(-2px) scale(1.02)";
-                  e.currentTarget.style.boxShadow = "0 15px 40px rgba(250, 204, 21, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.9), inset 0 4px 12px rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(255, 215, 0, 0.5)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = "translateY(0px) scale(1)";
-                  e.currentTarget.style.boxShadow = "0 10px 30px rgba(250, 204, 21, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.8), inset 0 3px 10px rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(255, 215, 0, 0.4)";
-                }}
-              >
-                Generate Another Invoice
-              </button>
-
-              <button
-                onClick={handleSyncClick}
-                disabled={isSyncing || !lastGeneratedInvoice}
-                className={`cursor-pointer transition-all duration-300 inline-block font-bold text-base ${
-                  (isSyncing || !lastGeneratedInvoice) ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
-                style={{
-                  padding: "14px 24px",
-                  borderRadius: "40px",
-                  flex: "1 1 0",
-                  minWidth: "0",
-                  background: (!isSyncing && lastGeneratedInvoice)
-                    ? "radial-gradient(ellipse at center, rgba(16, 185, 129, 0.9) 20%, rgba(16, 185, 129, 0.7) 60%, rgba(5, 150, 105, 0.8) 100%)"
-                    : "rgba(229, 231, 235, 0.5)",
-                  backdropFilter: (!isSyncing && lastGeneratedInvoice) ? "blur(15px)" : "none",
-                  border: (!isSyncing && lastGeneratedInvoice) ? "1px solid rgba(16, 185, 129, 0.9)" : "1px solid rgba(209, 213, 219, 0.5)",
-                  color: (!isSyncing && lastGeneratedInvoice) ? "#fff" : "#9CA3AF",
-                  boxShadow: (!isSyncing && lastGeneratedInvoice)
-                    ? "0 10px 30px rgba(16, 185, 129, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 3px 10px rgba(255, 255, 255, 0.2)"
-                    : "none"
-                }}
-                onMouseEnter={(e) => {
-                  if (!isSyncing && lastGeneratedInvoice) {
-                    e.currentTarget.style.transform = "translateY(-2px) scale(1.02)";
-                    e.currentTarget.style.boxShadow = "0 15px 40px rgba(16, 185, 129, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 4px 12px rgba(255, 255, 255, 0.3)";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isSyncing && lastGeneratedInvoice) {
-                    e.currentTarget.style.transform = "translateY(0px) scale(1)";
-                    e.currentTarget.style.boxShadow = "0 10px 30px rgba(16, 185, 129, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 3px 10px rgba(255, 255, 255, 0.2)";
-                  }
-                }}
-              >
-                {isSyncing ? '🔄 Syncing...' : '🔄 Sync to Invoice Tracker'}
-              </button>
-
-              <button
-                onClick={handleEmailClick}
-                disabled={!canEmail || isEmailSending}
-                className={`cursor-pointer transition-all duration-300 inline-block font-bold text-base ${
-                  (!canEmail || isEmailSending) ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
-                style={{
-                  padding: "14px 24px",
-                  borderRadius: "40px",
-                  flex: "1 1 0",
-                  minWidth: "0",
-                  background: (canEmail && !isEmailSending)
-                    ? "radial-gradient(ellipse at center, rgba(59, 130, 246, 0.9) 20%, rgba(59, 130, 246, 0.7) 60%, rgba(96, 165, 250, 0.8) 100%), rgba(59, 130, 246, 0.6)"
-                    : "rgba(229, 231, 235, 0.5)",
-                  backdropFilter: (canEmail && !isEmailSending) ? "blur(15px)" : "none",
-                  border: (canEmail && !isEmailSending) ? "1px solid rgba(59, 130, 246, 0.9)" : "1px solid rgba(209, 213, 219, 0.5)",
-                  color: (canEmail && !isEmailSending) ? "#fff" : "#9CA3AF",
-                  boxShadow: (canEmail && !isEmailSending)
-                    ? "0 10px 30px rgba(59, 130, 246, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 3px 10px rgba(255, 255, 255, 0.2)"
-                    : "none"
-                }}
-                onMouseEnter={(e) => {
-                  if (canEmail && !isEmailSending) {
-                    e.currentTarget.style.transform = "translateY(-2px) scale(1.02)";
-                    e.currentTarget.style.boxShadow = "0 15px 40px rgba(59, 130, 246, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 4px 12px rgba(255, 255, 255, 0.3)";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (canEmail && !isEmailSending) {
-                    e.currentTarget.style.transform = "translateY(0px) scale(1)";
-                    e.currentTarget.style.boxShadow = "0 10px 30px rgba(59, 130, 246, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 3px 10px rgba(255, 255, 255, 0.2)";
-                  }
-                }}
-              >
-                {isEmailSending ? '📧 Sending...' : '📧 Email Invoice to Customer'}
-              </button>
-            </>
-          )}
-        </div>
-
-        {!canGenerate && !hasGenerated && (
-          <p className="text-center text-sm text-red-600 mt-4">
-            Please fill in all required customer details to generate invoice
-          </p>
-        )}
-
-        {hasGenerated && !isValidEmail(customerEmail) && (
-          <p className="text-center text-sm text-orange-600 mt-4">
-            ⚠️ Please provide a valid email address to enable invoice emailing
-          </p>
-        )}
-      </div>
-
-      {/* Confirmation Modal */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">
-              📧 Confirm Email Delivery
-            </h3>
-            <p className="text-gray-700 mb-2">
-              Send invoice to:
-            </p>
-            <p className="text-blue-600 font-semibold mb-4 text-lg">
-              {customerEmail}
-            </p>
-            <p className="text-sm text-gray-600 mb-6">
-              A copy will also be sent to your business email for record keeping.
-            </p>
-            
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowConfirmModal(false)}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmEmail}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-              >
-                ✅ Send Invoice
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    <DocumentActions
+      kind="Invoice"
+      trackerName="Invoice Tracker"
+      hasGenerated={hasGenerated}
+      canGenerate={canGenerate}
+      canEmail={!!canEmail}
+      canSync={!!lastGeneratedInvoice}
+      isSyncing={isSyncing}
+      isEmailSending={isEmailSending}
+      emailValid={isValidEmail(customerEmail)}
+      customerEmail={customerEmail}
+      showConfirmModal={showConfirmModal}
+      onGenerate={onGenerate}
+      onGenerateAnother={onGenerateAnother}
+      onSync={handleSyncClick}
+      onEmail={handleEmailClick}
+      onConfirmEmail={handleConfirmEmail}
+      onCancelEmail={() => setShowConfirmModal(false)}
+    />
   );
 }

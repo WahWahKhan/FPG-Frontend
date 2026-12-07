@@ -1,6 +1,8 @@
 import Anchor from "@/modules/Anchor";
 import React from "react";
 import { FiChevronRight } from "react-icons/fi";
+import GoogleRatingBadge from "@/modules/GoogleRatingBadge";
+import type { GoogleRating } from "../../../../lib/google-reviews/types";
 
 // Same black-resting / yellow-hover glass button used by all hero CTAs.
 const HeroButtonStyle = ({
@@ -83,7 +85,7 @@ const HeroButtonStyle = ({
   </button>
 );
 
-const InfoHeroHome = () => {
+const InfoHeroHome = ({ googleRating }: { googleRating?: GoogleRating }) => {
   return (
     <div className="md:w-1/2 h-full flex flex-col justify-center gap-4 items-center text-left md:text-left md:items-start relative z-20">
       <h1 className="text-3xl sm:text-4xl xl:text-4xl font-semibold">
@@ -101,18 +103,10 @@ const InfoHeroHome = () => {
       >
         Call us: 03 4720 3323
       </a>
-      <a
-        href="https://maps.app.goo.gl/GDwwS9JjkjVnNK1BA"
-        target="_blank"
-        rel="noreferrer"
-        aria-label="5.0 stars from 19 Google reviews. Opens our Google Maps listing"
+      <GoogleRatingBadge
+        rating={googleRating}
         className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-sm text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white hover:text-black"
-      >
-        <span aria-hidden="true" className="tracking-wider text-amber-500">★★★★★</span>
-        <span className="font-semibold text-black">5.0</span>
-        <span className="text-slate-400" aria-hidden="true">·</span>
-        <span>19 Google reviews</span>
-      </a>
+      />
 
       {/* Buttons Container */}
       <div className="flex flex-col gap-6 mt-6 w-full max-w-[280px] items-start">

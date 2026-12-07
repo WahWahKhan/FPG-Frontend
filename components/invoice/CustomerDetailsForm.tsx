@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { InvoiceCustomer, InvoiceShippingAddress, PAYMENT_TERMS, PaymentTerm } from '../../lib/invoice';
 import { QUOTE_VALIDITY_TERMS, QuoteValidityTerm } from '../../lib/invoice/quote-types';
 import AutocompleteInput from './AutocompleteInput';
-import { CustomerSuggestion } from '../../pages/api/invoices/get-customers';
+import type { CustomerSuggestion } from '../../lib/invoice/customer-suggestions';
 
 interface CustomerDetailsFormProps {
   customer: InvoiceCustomer;
@@ -32,7 +32,7 @@ interface CustomerDetailsFormProps {
 }
 
 const INPUT_CLASS =
-  'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent';
+  'w-full px-3 py-2.5 text-base sm:text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-primary focus:border-transparent';
 
 export default function CustomerDetailsForm({
   customer,
@@ -70,10 +70,13 @@ export default function CustomerDetailsForm({
     onCustomerChange({ ...customer, [field]: value });
   };
 
+  // Picking a suggestion in ANY of the autofill fields (name, company, email)
+  // fills every customer field from that one saved customer.
   const handleAutofill = (suggestion: CustomerSuggestion) => {
     onCustomerChange({
       name: suggestion.name,
-      company: suggestion.company,
+      // Older tracker rows have no company saved; keep what was typed then.
+      company: suggestion.company || customer.company,
       email: suggestion.email,
       phone: suggestion.phone,
       address: suggestion.address,
@@ -132,13 +135,13 @@ export default function CustomerDetailsForm({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
-      <h2 className="text-2xl font-bold mb-4 text-gray-800">Customer Details</h2>
+    <div className="bg-white rounded-2xl shadow-sm ring-1 ring-zinc-200 p-4 sm:p-6">
+      <h2 className="text-lg sm:text-xl font-bold mb-4 text-zinc-900">Customer Details</h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Billing Address Section */}
         <div className="md:col-span-2">
-          <h3 className="text-lg font-semibold text-gray-700 mb-3 border-b pb-2">Billing Address</h3>
+          <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500 mb-1 pb-2 border-b-2 border-primary/60">Billing Address</h3>
         </div>
 
         {/* Customer Name — autocomplete enabled */}
@@ -152,7 +155,6 @@ export default function CustomerDetailsForm({
             placeholder="Start typing to search..."
             displayField="name"
             inputClassName={INPUT_CLASS}
-            apiEndpoint={isQuoteMode ? '/api/quotes/get-customers' : '/api/invoices/get-customers'}
           />
         </div>
 
@@ -166,23 +168,26 @@ export default function CustomerDetailsForm({
             placeholder="Start typing to search..."
             displayField="company"
             inputClassName={INPUT_CLASS}
-            apiEndpoint={isQuoteMode ? '/api/quotes/get-customers' : '/api/invoices/get-customers'}
           />
         </div>
 
+        {/* Email — autocomplete enabled */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
-          <input
+          <AutocompleteInput
+            label="Email"
             type="email"
-            value={customer.email}
-            onChange={(e) => handleInputChange('email', e.target.value)}
-            className={INPUT_CLASS}
             required
+            value={customer.email}
+            onChange={value => handleInputChange('email', value)}
+            onSelect={handleAutofill}
+            placeholder="Start typing to search..."
+            displayField="email"
+            inputClassName={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Phone *</label>
           <input
             type="tel"
             value={customer.phone}
@@ -193,7 +198,7 @@ export default function CustomerDetailsForm({
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Address *</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Address *</label>
           <input
             type="text"
             value={customer.address}
@@ -204,7 +209,7 @@ export default function CustomerDetailsForm({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Suburb *</label>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Suburb *</label>
           <input
             type="text"
             value={customer.suburb}
@@ -214,9 +219,9 @@ export default function CustomerDetailsForm({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">State *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">State *</label>
             <input
               type="text"
               value={customer.state}
@@ -226,7 +231,7 @@ export default function CustomerDetailsForm({
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Postcode *</label>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Postcode *</label>
             <input
               type="text"
               value={customer.postcode}
@@ -244,9 +249,9 @@ export default function CustomerDetailsForm({
               type="checkbox"
               checked={sameAsBilling}
               onChange={(e) => handleSameAsBillingToggle(e.target.checked)}
-              className="w-5 h-5 text-yellow-500 border-gray-300 rounded focus:ring-yellow-500 cursor-pointer"
+              className="w-5 h-5 text-zinc-900 border-zinc-300 rounded focus:ring-primary cursor-pointer"
             />
-            <span className="text-sm font-medium text-gray-700">
+            <span className="text-sm font-medium text-zinc-700">
               Shipping address is the same as billing address
             </span>
           </label>
@@ -256,11 +261,11 @@ export default function CustomerDetailsForm({
         {!sameAsBilling && (
           <>
             <div className="md:col-span-2 mt-4">
-              <h3 className="text-lg font-semibold text-gray-700 mb-3 border-b pb-2">Shipping Address</h3>
+              <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500 mb-1 pb-2 border-b-2 border-primary/60">Shipping Address</h3>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Company Name</label>
               <input
                 type="text"
                 value={effectiveShipping?.company || ''}
@@ -271,7 +276,7 @@ export default function CustomerDetailsForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Phone</label>
               <input
                 type="tel"
                 value={effectiveShipping?.phone || ''}
@@ -282,7 +287,7 @@ export default function CustomerDetailsForm({
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Address *</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Address *</label>
               <input
                 type="text"
                 value={effectiveShipping?.address || ''}
@@ -294,7 +299,7 @@ export default function CustomerDetailsForm({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Suburb *</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Suburb *</label>
               <input
                 type="text"
                 value={effectiveShipping?.suburb || ''}
@@ -305,9 +310,9 @@ export default function CustomerDetailsForm({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">State *</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">State *</label>
                 <input
                   type="text"
                   value={effectiveShipping?.state || ''}
@@ -318,7 +323,7 @@ export default function CustomerDetailsForm({
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Postcode *</label>
+                <label className="block text-sm font-medium text-zinc-700 mb-1">Postcode *</label>
                 <input
                   type="text"
                   value={effectiveShipping?.postcode || ''}
@@ -334,7 +339,7 @@ export default function CustomerDetailsForm({
 
         {/* Invoice / Quote Details */}
         <div className="md:col-span-2 mt-4">
-          <h3 className="text-lg font-semibold text-gray-700 mb-3 border-b pb-2">
+          <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500 mb-1 pb-2 border-b-2 border-primary/60">
             {isQuoteMode ? 'Quote Details' : 'Invoice Details'}
           </h3>
         </div>
@@ -346,15 +351,15 @@ export default function CustomerDetailsForm({
               type="checkbox"
               checked={isManualDateEnabled}
               onChange={(e) => handleManualDateToggle(e.target.checked)}
-              className="w-5 h-5 text-yellow-500 border-gray-300 rounded focus:ring-yellow-500 cursor-pointer"
+              className="w-5 h-5 text-zinc-900 border-zinc-300 rounded focus:ring-primary cursor-pointer"
             />
-            <span className="text-sm font-medium text-gray-700">
+            <span className="text-sm font-medium text-zinc-700">
               Enter {isQuoteMode ? 'quote' : 'invoice'} date manually
             </span>
           </label>
           {isManualDateEnabled && (
-            <div className="ml-8">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+            <div className="sm:ml-8">
+              <label className="block text-sm font-medium text-zinc-700 mb-1">
                 {isQuoteMode ? 'Quote' : 'Invoice'} Date *
               </label>
               <input
@@ -369,7 +374,7 @@ export default function CustomerDetailsForm({
         </div>
 
         <div className="col-span-1 md:col-span-1">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-zinc-700 mb-1">
             P.O. Number (Optional)
           </label>
           <input
@@ -385,14 +390,14 @@ export default function CustomerDetailsForm({
         <div className="col-span-1 md:col-span-1">
           {isQuoteMode ? (
             <>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-zinc-700 mb-2">
                 Quote Valid For *
               </label>
               <select
                 value={quoteValidFor}
                 onChange={(e) => onQuoteValidForChange && onQuoteValidForChange(e.target.value as QuoteValidityTerm)}
-                className="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent bg-white"
-                style={{ minHeight: '52px', fontSize: '16px' }}
+                className="w-full px-3 py-2.5 text-base border border-zinc-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-white"
+                style={{ minHeight: '46px', fontSize: '16px' }}
                 required
               >
                 {QUOTE_VALIDITY_TERMS.map((term: QuoteValidityTerm) => (
@@ -406,15 +411,15 @@ export default function CustomerDetailsForm({
                     type="checkbox"
                     checked={isManualExpiryEnabled}
                     onChange={(e) => handleManualExpiryToggle(e.target.checked)}
-                    className="w-5 h-5 text-yellow-500 border-gray-300 rounded focus:ring-yellow-500 cursor-pointer"
+                    className="w-5 h-5 text-zinc-900 border-zinc-300 rounded focus:ring-primary cursor-pointer"
                   />
-                  <span className="text-sm font-medium text-gray-700">
+                  <span className="text-sm font-medium text-zinc-700">
                     Enter expiry date manually
                   </span>
                 </label>
                 {isManualExpiryEnabled && (
-                  <div className="ml-8">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <div className="sm:ml-8">
+                    <label className="block text-sm font-medium text-zinc-700 mb-1">
                       Expiry Date *
                     </label>
                     <input
@@ -430,14 +435,14 @@ export default function CustomerDetailsForm({
             </>
           ) : (
             <>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-zinc-700 mb-2">
                 Payment Terms *
               </label>
               <select
                 value={paymentTerms}
                 onChange={(e) => onPaymentTermsChange(e.target.value as PaymentTerm)}
-                className="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent bg-white"
-                style={{ minHeight: '52px', fontSize: '16px' }}
+                className="w-full px-3 py-2.5 text-base border border-zinc-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent bg-white"
+                style={{ minHeight: '46px', fontSize: '16px' }}
                 required
               >
                 {PAYMENT_TERMS.map((term: PaymentTerm) => (
@@ -449,7 +454,7 @@ export default function CustomerDetailsForm({
         </div>
 
         <div className="col-span-1 md:col-span-1">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-zinc-700 mb-1">
             Discount % (Optional)
           </label>
           <input
@@ -469,7 +474,7 @@ export default function CustomerDetailsForm({
         </div>
 
         <div className="col-span-1 md:col-span-1">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-zinc-700 mb-1">
             Shipping Charges *
           </label>
           <input
@@ -487,7 +492,7 @@ export default function CustomerDetailsForm({
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-zinc-700 mb-1">
             Notes (Optional)
           </label>
           <textarea

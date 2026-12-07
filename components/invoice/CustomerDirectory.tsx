@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { InvoiceCustomer } from '../../lib/invoice';
+import SectionCard from './SectionCard';
 
 interface CustomerRecord {
   name: string;
@@ -173,45 +174,13 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
   const allVisibleSelected = emailCustomers.length > 0 && emailCustomers.every(c => selected.has(c.email));
 
   return (
-    <div className="rounded-2xl shadow-md overflow-hidden mb-6">
-
-      {/* ── Header ── */}
-      <button
-        onClick={() => setIsOpen(o => !o)}
-        className="w-full px-6 py-2.5 flex items-center justify-between text-left relative transition-all"
-        style={{
-          background: "radial-gradient(ellipse at top, rgba(255, 222, 110, 0.95) 0%, rgba(236, 180, 68, 0.92) 50%, rgba(210, 155, 50, 0.96) 100%)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-          border: "1px solid rgba(255, 235, 130, 0.7)",
-          boxShadow: "inset 0 2px 0 rgba(255,255,255,0.75), inset 0 4px 12px rgba(255,255,255,0.3), inset 0 -2px 0 rgba(170,120,20,0.4)"
-        }}
-        onMouseEnter={e => {
-          const b = e.currentTarget as HTMLButtonElement;
-          b.style.boxShadow = "inset 0 2px 0 rgba(255,255,255,0.85), inset 0 4px 16px rgba(255,255,255,0.45), inset 0 -2px 0 rgba(170,120,20,0.45)";
-          b.style.filter = "brightness(1.06)";
-        }}
-        onMouseLeave={e => {
-          const b = e.currentTarget as HTMLButtonElement;
-          b.style.boxShadow = "inset 0 2px 0 rgba(255,255,255,0.75), inset 0 4px 12px rgba(255,255,255,0.3), inset 0 -2px 0 rgba(170,120,20,0.4)";
-          b.style.filter = "";
-        }}
-        aria-expanded={isOpen}
-      >
-        <span style={{ position:"absolute", top:"2px", left:"16px", right:"16px", height:"45%", background:"linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0.2) 50%, transparent 100%)", borderRadius:"40px 40px 20px 20px", pointerEvents:"none" }} />
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">👥 Customer Directory</h2>
-          <p className="text-gray-700 text-sm mt-1">Search, filter and contact customers</p>
-        </div>
-        <svg
-          className={`w-6 h-6 text-gray-900 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-          fill="none" stroke="currentColor" viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {isOpen && (
+    <SectionCard
+      icon="users"
+      title="Customer Directory"
+      subtitle="Search, filter and contact customers"
+      open={isOpen}
+      onToggle={() => setIsOpen(o => !o)}
+    >
         <div className="bg-white">
           {/* ── Filters ── */}
           <div className="p-4 bg-gray-50 border-b border-gray-100 space-y-3">
@@ -227,13 +196,13 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   placeholder="Search name or company..."
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
               <select
                 value={stateFilter}
                 onChange={e => setStateFilter(e.target.value)}
-                className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
+                className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary bg-white"
               >
                 {STATE_OPTIONS.map(o => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -251,7 +220,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                     type="checkbox"
                     checked={value}
                     onChange={e => setter(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                    className="w-4 h-4 text-zinc-900 rounded focus:ring-primary"
                   />
                   {label}
                 </label>
@@ -261,9 +230,9 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
 
           {/* ── Selection banner ── */}
           {selected.size > 0 && (
-            <div className="flex items-center justify-between px-4 py-2.5 bg-blue-50 border-b border-blue-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-amber-50 border-b border-amber-200">
               <div className="flex items-center gap-3">
-                <span className="text-sm font-medium text-blue-800">
+                <span className="text-sm font-medium text-zinc-900">
                   {selected.size} contact{selected.size !== 1 ? 's' : ''} selected
                 </span>
                 {overLimit && (
@@ -290,11 +259,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                     onClick={handleInvoiceSelected}
                     disabled={!exactlyOne}
                     title={exactlyOne ? 'Pre-fill invoice builder with this customer' : 'Select exactly 1 customer to use this'}
-                    className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                      exactlyOne
-                        ? 'text-white bg-amber-500 hover:bg-amber-600 cursor-pointer'
-                        : 'text-gray-400 bg-gray-100 border border-gray-200 cursor-not-allowed'
-                    }`}
+                    className={`glass-btn ${exactlyOne ? 'glass-btn-gold' : ''} text-xs px-3.5 py-1.5 rounded-full font-medium`}
                   >
                     📄 Invoice Selected
                   </button>
@@ -302,7 +267,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                 {!overLimit && (
                   <a
                     href={mailtoHref()}
-                    className="text-xs px-3 py-1.5 text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+                    className="glass-btn glass-btn-ink glass-icon-gold text-xs px-3.5 py-1.5 rounded-full font-semibold"
                   >
                     ✉ Email {selected.size} selected
                   </a>
@@ -319,7 +284,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                 : <span className="text-sm text-gray-500">{data ? `${data.total.toLocaleString()} results` : ''}</span>
               }
               {emailCustomers.length > 0 && (
-                <button onClick={selectAllVisible} className="text-xs text-blue-600 hover:text-blue-700 underline">
+                <button onClick={selectAllVisible} className="glass-btn rounded-full px-3.5 py-1.5 text-xs font-semibold">
                   Select visible with email
                 </button>
               )}
@@ -333,16 +298,55 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
 
           {/* ── Table ── */}
           {!error && (
-            <div className="overflow-x-auto">
+            <>
+            {/* Phones: one card per contact */}
+            <ul className="md:hidden divide-y divide-zinc-100">
+              {customers.map((c, i) => {
+                const isSelected = !!c.email && selected.has(c.email);
+                return (
+                  <li key={i} className={`flex items-start gap-3 px-4 py-3 ${isSelected ? 'bg-amber-50' : ''}`}>
+                    {c.email
+                      ? <input type="checkbox" checked={isSelected} onChange={() => toggleSelect(c.email)}
+                          aria-label={`Select ${c.name || c.email}`}
+                          className="mt-1 h-5 w-5 rounded border-zinc-300 text-zinc-900 focus:ring-primary" />
+                      : <span className="mt-1 h-5 w-5" />}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className={`truncate ${c.isRole ? 'text-zinc-400 italic text-sm' : 'font-semibold text-zinc-900'}`}>{c.name || '—'}</p>
+                        <StateBadge label={c.stateLabel} />
+                      </div>
+                      {c.company && <p className="text-xs text-zinc-600 truncate">{c.company}</p>}
+                      {c.email && <p className="text-xs text-zinc-500 truncate">{c.email}</p>}
+                      {(c.mobile || c.phone) && <p className="text-xs font-mono text-zinc-500">{c.mobile || c.phone}</p>}
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      {c.email && (
+                        <a href={mailtoHref(c.email)} aria-label={`Email ${c.email}`}
+                          className="glass-btn glass-btn-ink glass-icon-gold flex h-10 w-10 items-center justify-center rounded-xl">
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                        </a>
+                      )}
+                      {(c.mobile || c.phone) && (
+                        <a href={phoneHref(c.mobile || c.phone)} aria-label={`Call ${c.mobile || c.phone}`}
+                          className="glass-btn glass-btn-gold glass-flip-ink flex h-10 w-10 items-center justify-center rounded-xl">
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-gray-100 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <thead className="bg-zinc-900 text-xs font-semibold text-zinc-100 uppercase tracking-wider">
                   <tr>
                     <th className="w-10 px-3 py-3 text-center">
                       <input
                         type="checkbox"
                         checked={allVisibleSelected}
                         onChange={e => e.target.checked ? selectAllVisible() : clearSelection()}
-                        className="w-4 h-4 text-blue-600 rounded"
+                        className="w-4 h-4 text-zinc-900 rounded"
                         title="Select / deselect all visible"
                       />
                     </th>
@@ -360,14 +364,14 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                   {customers.map((c, i) => {
                     const isSelected = !!c.email && selected.has(c.email);
                     return (
-                      <tr key={i} className={`hover:bg-gray-50 transition-colors ${isSelected ? 'bg-blue-50' : ''}`}>
+                      <tr key={i} className={`hover:bg-gray-50 transition-colors ${isSelected ? 'bg-amber-50' : ''}`}>
 
                         {/* Checkbox */}
                         <td className="px-3 py-2.5 text-center">
                           {c.email
                             ? <input type="checkbox" checked={isSelected}
                                 onChange={() => toggleSelect(c.email)}
-                                className="w-4 h-4 text-blue-600 rounded cursor-pointer" />
+                                className="w-4 h-4 text-zinc-900 rounded cursor-pointer" />
                             : <span className="text-gray-200 text-xs">—</span>
                           }
                         </td>
@@ -378,7 +382,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                         {/* Phone */}
                         <td className="px-3 py-2.5">
                           {c.phone
-                            ? <a href={phoneHref(c.phone)} className="text-blue-600 hover:underline font-mono text-xs whitespace-nowrap">{c.phone}</a>
+                            ? <a href={phoneHref(c.phone)} className="text-zinc-800 hover:text-black underline decoration-primary decoration-2 underline-offset-2 font-mono text-xs whitespace-nowrap">{c.phone}</a>
                             : <span className="text-gray-300 text-xs">—</span>
                           }
                         </td>
@@ -394,7 +398,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                         {/* Mobile */}
                         <td className="px-3 py-2.5">
                           {c.mobile
-                            ? <a href={phoneHref(c.mobile)} className="text-blue-600 hover:underline font-mono text-xs whitespace-nowrap">{c.mobile}</a>
+                            ? <a href={phoneHref(c.mobile)} className="text-zinc-800 hover:text-black underline decoration-primary decoration-2 underline-offset-2 font-mono text-xs whitespace-nowrap">{c.mobile}</a>
                             : <span className="text-gray-300 text-xs">—</span>
                           }
                         </td>
@@ -418,7 +422,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                                 title={selected.size > 0
                                   ? `Email all ${selected.size} selected contacts`
                                   : `Email ${c.email}`}
-                                className="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+                                className="glass-btn glass-btn-ink glass-icon-gold flex items-center justify-center w-10 h-10 rounded-xl"
                               >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -430,7 +434,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                               <a
                                 href={phoneHref(c.mobile || c.phone)}
                                 title={`Call ${c.mobile || c.phone}`}
-                                className="flex items-center justify-center w-10 h-10 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"
+                                className="glass-btn glass-btn-gold glass-flip-ink flex items-center justify-center w-10 h-10 rounded-xl"
                               >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -446,10 +450,11 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                 </tbody>
               </table>
 
-              {!loading && customers.length === 0 && (
-                <div className="py-12 text-center text-gray-400 text-sm">No customers match your filters.</div>
-              )}
             </div>
+            {!loading && customers.length === 0 && (
+              <div className="py-12 text-center text-zinc-400 text-sm">No customers match your filters.</div>
+            )}
+            </>
           )}
 
           {/* ── Pagination ── */}
@@ -482,7 +487,7 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                     onClick={() => setPage(p)}
                     className={`px-3 py-1.5 text-xs font-medium rounded-lg border ${
                       p === page
-                        ? 'bg-blue-600 text-white border-blue-600'
+                        ? 'bg-zinc-900 text-primary border-zinc-900'
                         : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
                     }`}
                   >
@@ -519,11 +524,11 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
                   value={jumpInput}
                   onChange={e => setJumpInput(e.target.value)}
                   placeholder={String(data.pages)}
-                  className="w-16 px-2 py-1.5 text-xs text-center border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-16 px-2 py-1.5 text-xs text-center border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
                 <button
                   type="submit"
-                  className="px-3 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+                  className="glass-btn glass-btn-gold px-4 py-1.5 text-xs font-medium rounded-full"
                 >
                   Go
                 </button>
@@ -531,7 +536,6 @@ export default function CustomerDirectory({ onSelectForInvoice }: CustomerDirect
             </div>
           )}
         </div>
-      )}
-    </div>
+    </SectionCard>
   );
 }

@@ -1,0 +1,162 @@
+/* styles/glass-buttons.css
+ *
+ * The site's 3D glass button look (same recipe as utils/trac360/glassmorphism.ts:
+ * light glass at rest, yellow glass on hover) as plain classes, for pages styled
+ * with Tailwind such as the staff invoice builder.
+ *
+ * Works on <button> and on <a> (e.g. the mailto:/tel: icon links).
+ *
+ * Why `button.` in every selector: base.css gives every <button> a black
+ * background and `hover:bg-black/80`. Its `button:hover` selector beats a single
+ * Tailwind colour class, so on hover a gold or white button turned black under
+ * dark text. `:is(button, a).glass-btn` is specific enough to win over that rule.
+ *
+ *   glass-btn                 light glass (on light backgrounds)
+ *   glass-btn glass-btn-gold  main action, or the selected item
+ *   glass-btn glass-btn-ink   dark glass (secondary action on light backgrounds)
+ *   glass-btn glass-btn-dark  for dark backgrounds (e.g. the dark page header)
+ *   glass-btn glass-btn-red   selected item that means "overdue"
+ *   glass-icon-gold           with glass-btn-ink: gold icon/text at rest
+ *   glass-flip-ink            with glass-btn-gold: flips to dark glass + gold icon on hover
+ *   btn-plain                 text-link style button: no background, ever
+ *
+ * Note: the hover lifts the button 2px. Inside an overflow-x-auto row, give the
+ * row some vertical padding or the top edge gets cut off.
+ */
+
+:is(button, a).glass-btn {
+  color: #27272a;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.72) 60%, rgba(244, 244, 245, 0.9) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 4px 15px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 2px 8px rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+  transition: background 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s, color 0.3s;
+  text-decoration: none;
+}
+/* base.css underlines every link on hover; not wanted on a glass button. */
+a.glass-btn:hover {
+  text-decoration: none;
+}
+
+/* Hover (and keyboard focus) for every variant: yellow glass, black text. */
+:is(button, a).glass-btn:hover:not(:disabled),
+:is(button, a).glass-btn:focus-visible {
+  color: #000;
+  background: radial-gradient(ellipse at center, rgba(250, 204, 21, 0.6) 0%, rgba(250, 204, 21, 0.4) 50%, rgba(255, 215, 0, 0.5) 100%),
+    rgba(250, 204, 21, 0.3);
+  border-color: rgba(255, 215, 0, 0.8);
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 30px rgba(250, 204, 21, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    inset 0 3px 10px rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(255, 215, 0, 0.4);
+}
+
+:is(button, a).glass-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+:is(button, a).glass-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Gold: main action / selected. Brighter, deeper gold on hover. */
+:is(button, a).glass-btn.glass-btn-gold {
+  color: #000;
+  background: radial-gradient(ellipse at center, rgba(250, 204, 21, 0.9) 20%, rgba(250, 204, 21, 0.75) 60%, rgba(255, 215, 0, 0.85) 100%),
+    rgba(250, 204, 21, 0.6);
+  border-color: rgba(234, 179, 8, 0.9);
+  box-shadow:
+    0 6px 20px rgba(250, 204, 21, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    inset 0 3px 10px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(202, 138, 4, 0.4);
+}
+:is(button, a).glass-btn.glass-btn-gold:hover:not(:disabled),
+:is(button, a).glass-btn.glass-btn-gold:focus-visible {
+  background: radial-gradient(ellipse at center, rgba(253, 224, 71, 1) 10%, rgba(250, 204, 21, 0.95) 60%, rgba(255, 215, 0, 1) 100%),
+    rgba(250, 204, 21, 0.8);
+  box-shadow:
+    0 12px 32px rgba(250, 204, 21, 0.6),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    inset 0 3px 10px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(202, 138, 4, 0.5);
+}
+
+/* Ink: dark glass on light backgrounds. Hover uses the shared yellow glass. */
+:is(button, a).glass-btn.glass-btn-ink {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(82, 82, 91, 0.95) 0%, rgba(39, 39, 42, 0.95) 55%, rgba(24, 24, 27, 1) 100%);
+  border-color: rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Gold icon on ink glass (mail icon). Turns black with the yellow hover. */
+:is(button, a).glass-btn.glass-btn-ink.glass-icon-gold:not(:hover):not(:focus-visible) {
+  color: #ecb444;
+}
+
+/* Gold that flips to dark glass with a gold icon on hover (the call button,
+   the mirror of the mail button's dark-to-yellow flip). */
+:is(button, a).glass-btn.glass-btn-gold.glass-flip-ink:hover,
+:is(button, a).glass-btn.glass-btn-gold.glass-flip-ink:focus-visible {
+  color: #ecb444;
+  background: linear-gradient(180deg, rgba(82, 82, 91, 0.95) 0%, rgba(39, 39, 42, 0.95) 55%, rgba(24, 24, 27, 1) 100%);
+  border-color: rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Dark: for dark backgrounds. Frosted white at rest, yellow glass on hover. */
+:is(button, a).glass-btn.glass-btn-dark {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 60%, rgba(255, 255, 255, 0.16) 100%);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 4px 15px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+}
+
+/* Red: selected "Overdue" filter. */
+:is(button, a).glass-btn.glass-btn-red {
+  color: #fff;
+  background: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.95) 20%, rgba(220, 38, 38, 0.9) 70%, rgba(185, 28, 28, 0.95) 100%);
+  border-color: rgba(185, 28, 28, 0.9);
+  box-shadow:
+    0 6px 20px rgba(220, 38, 38, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(127, 29, 29, 0.4);
+}
+:is(button, a).glass-btn.glass-btn-red:hover:not(:disabled),
+:is(button, a).glass-btn.glass-btn-red:focus-visible {
+  color: #fff;
+  background: radial-gradient(ellipse at center, rgba(248, 113, 113, 1) 10%, rgba(239, 68, 68, 0.95) 60%, rgba(220, 38, 38, 1) 100%);
+  border-color: rgba(185, 28, 28, 1);
+  box-shadow:
+    0 12px 30px rgba(220, 38, 38, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(127, 29, 29, 0.4);
+}
+
+/* Text-link buttons ("Clear", "Dismiss", "Back"): never a background. */
+button.btn-plain,
+button.btn-plain:hover {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}

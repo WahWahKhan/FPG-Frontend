@@ -2,7 +2,7 @@
 // Reusable autocomplete input with debounced API calls and keyboard navigation.
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { CustomerSuggestion } from '../../pages/api/invoices/get-customers';
+import type { CustomerSuggestion } from '../../lib/invoice/customer-suggestions';
 
 interface AutocompleteInputProps {
   label: string;
@@ -13,7 +13,9 @@ interface AutocompleteInputProps {
   required?: boolean;
   inputClassName?: string;
   /** Which field to display as the primary label in each dropdown row */
-  displayField: 'name' | 'company';
+  displayField: 'name' | 'company' | 'email';
+  /** Input type, e.g. "email" or "tel". Defaults to "text". */
+  type?: string;
   /** API endpoint to fetch suggestions from. Defaults to /api/invoices/get-customers */
   apiEndpoint?: string;
 }
@@ -28,6 +30,7 @@ export default function AutocompleteInput({
   inputClassName,
   displayField,
   apiEndpoint = '/api/invoices/get-customers',
+  type = 'text',
 }: AutocompleteInputProps) {
   const [suggestions, setSuggestions] = useState<CustomerSuggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -58,7 +61,10 @@ export default function AutocompleteInput({
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
       setSuggestions(data.customers || []);
-      setIsOpen((data.customers || []).length > 0);
+      // Only open for the field being typed in. Picking a suggestion fills the
+      // other autofill fields too, and they must not pop their lists open.
+      const focused = typeof document !== 'undefined' && document.activeElement === inputRef.current;
+      setIsOpen(focused && (data.customers || []).length > 0);
       setHighlightedIndex(-1);
     } catch {
       setSuggestions([]);
@@ -134,7 +140,7 @@ export default function AutocompleteInput({
 
   return (
     <div ref={containerRef} className="relative">
-      <label className="block text-sm font-medium text-gray-700 mb-1">
+      <label className="block text-sm font-medium text-zinc-700 mb-1">
         {label} {required && '*'}
       </label>
       <div
@@ -146,7 +152,7 @@ export default function AutocompleteInput({
       >
         <input
           ref={inputRef}
-          type="text"
+          type={type}
           value={value}
           onChange={e => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -161,7 +167,7 @@ export default function AutocompleteInput({
         />
         {isLoading && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
-            <div className="w-4 h-4 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         )}
       </div>
@@ -177,9 +183,17 @@ export default function AutocompleteInput({
           </div>
           {suggestions.map((customer, index) => {
             const primary =
-              displayField === 'company' ? customer.company : customer.name;
+              displayField === 'company' ? customer.company
+              : displayField === 'email' ? customer.email
+              : customer.name;
             const secondary =
-              displayField === 'company' ? customer.name : customer.company;
+              displayField === 'company' ? customer.name
+              : displayField === 'email' ? [customer.company, customer.name].filter(Boolean).join(' · ')
+              : customer.company;
+            const detail =
+              displayField === 'email'
+                ? [customer.phone, customer.suburb].filter(Boolean).join(' · ')
+                : customer.email;
 
             return (
               <div
@@ -200,7 +214,7 @@ export default function AutocompleteInput({
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-medium text-gray-900 truncate">
-                    {primary || <span className="text-gray-400 italic">No name</span>}
+                    {primary || <span className="text-gray-400 italic">{displayField === 'company' ? 'No company saved' : 'No name'}</span>}
                   </span>
                   {secondary && (
                     <span className="text-xs text-gray-400 truncate shrink-0">
@@ -208,9 +222,9 @@ export default function AutocompleteInput({
                     </span>
                   )}
                 </div>
-                {customer.email && (
+                {detail && (
                   <div className="text-xs text-gray-400 mt-0.5 truncate">
-                    {customer.email}
+                    {detail}
                   </div>
                 )}
               </div>

@@ -3,6 +3,7 @@ import CompanyNewsBanner from "../components/CompanyNewsBanner";
 import type { GetStaticProps, NextPage } from "next";
 import { BannerItem, fetchBannerItems } from "../lib/banner/fetchBannerItems";
 import Head from "next/head";
+import { getGoogleRating, type GoogleRating } from "../lib/google-reviews/getGoogleRating";
 
 // Google Sheet that feeds the company news banner
 const BANNER_SHEET_ID = "1SU_ZgDtJ0iAx95Bey0J-KfjuBMafs0vviuarjZtZSYk";
@@ -10,9 +11,10 @@ const BANNER_SHEET_ID = "1SU_ZgDtJ0iAx95Bey0J-KfjuBMafs0vviuarjZtZSYk";
 type HomeProps = {
   bannerItems: BannerItem[] | null;
   bannerAsOf: string;
+  googleRating: GoogleRating;
 };
 
-const Home: NextPage<HomeProps> = ({ bannerItems, bannerAsOf }) => {
+const Home: NextPage<HomeProps> = ({ bannerItems, bannerAsOf, googleRating }) => {
   return (
     <>
       <Head>
@@ -21,7 +23,7 @@ const Home: NextPage<HomeProps> = ({ bannerItems, bannerAsOf }) => {
       </Head>
       <div className="flex flex-col w-full">
         <CompanyNewsBanner items={bannerItems} asOf={bannerAsOf} />
-        <HeroHome />
+        <HeroHome googleRating={googleRating} />
       </div>
     </>
   );
@@ -34,9 +36,11 @@ const REVALIDATE_SECONDS = 300;
 
 export const getStaticProps: GetStaticProps<HomeProps> = async () => {
   const bannerAsOf = new Date().toISOString().split('T')[0];
+  // Never throws (falls back to the last known numbers), see lib/google-reviews.
+  const googleRating = await getGoogleRating();
   try {
     const bannerItems = await fetchBannerItems(BANNER_SHEET_ID);
-    return { props: { bannerItems, bannerAsOf }, revalidate: REVALIDATE_SECONDS };
+    return { props: { bannerItems, bannerAsOf, googleRating }, revalidate: REVALIDATE_SECONDS };
   } catch (err) {
     console.error('getStaticProps error in index.tsx (banner sheet):', err);
 
@@ -48,7 +52,7 @@ export const getStaticProps: GetStaticProps<HomeProps> = async () => {
 
     // At build time there is no previous version - ship the page without the
     // banner (nothing appears later, so no layout shift) and retry in a minute.
-    return { props: { bannerItems: null, bannerAsOf }, revalidate: 60 };
+    return { props: { bannerItems: null, bannerAsOf, googleRating }, revalidate: 60 };
   }
 };
 

@@ -93,6 +93,30 @@ export async function appendQuoteToSheet(
       range: 'Quotations!A:A',
     });
     const existingRows = existing.data.values || [];
+
+    // Idempotent: "Sync Quote to Tracker" and "Email Quote" both write the same
+    // quote; without this check it was listed twice.
+    const quoteNo = String(quoteData.quoteNumber || '').trim();
+    const existingIndex = existingRows.findIndex((r, i) => i > 0 && String(r[0] || '').trim() === quoteNo);
+    if (existingIndex > 0) {
+      // Re-generated after a correction: refresh the row in place (status G and
+      // Created At J are left alone) instead of adding a second row.
+      const rowNo = existingIndex + 1;
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: sheetId,
+        requestBody: {
+          valueInputOption: 'USER_ENTERED',
+          data: [
+            { range: `Quotations!B${rowNo}:F${rowNo}`, values: [row.slice(1, 6)] },
+            { range: `Quotations!H${rowNo}:I${rowNo}`, values: [row.slice(7, 9)] },
+            { range: `Quotations!K${rowNo}:R${rowNo}`, values: [row.slice(10, 18)] },
+          ],
+        },
+      });
+      console.log(`ℹ️ Quote ${quoteNo} already in Quotations sheet, row ${rowNo} updated instead of adding another`);
+      return { success: true };
+    }
+
     const nextRow = existingRows.length + 1; // 1-indexed; next empty row
 
     await sheets.spreadsheets.values.update({

@@ -59,9 +59,22 @@ const getGoogleSheetsClient = async () => {
 export async function appendInvoiceToSheet(
   invoiceData: any,
   sheetId: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; alreadyExists?: boolean; updated?: boolean }> {
   try {
     const sheets = await getGoogleSheetsClient();
+
+    // One row per invoice number. The builder writes the same invoice from two
+    // places ("Sync to Invoice Tracker" and "Email Invoice to Customer") and the
+    // supplier may correct details and re-generate it; each used to append its
+    // own row, so the tracker listed the invoice twice.
+    const existing = await sheets.spreadsheets.values.get({
+      spreadsheetId: sheetId,
+      range: 'Sheet1!A:G',
+    });
+    const invNo = String(invoiceData.invoiceNumber || '').trim();
+    const existingIndex = (existing.data.values || []).findIndex(
+      (row, index) => index > 0 && String(row[0] || '').trim() === invNo
+    );
 
     const now = new Date().toLocaleString('en-AU', {
       timeZone: 'Australia/Melbourne',
@@ -90,13 +103,37 @@ export async function appendInvoiceToSheet(
       now,                                                    // M: Last Modified
       invoiceData.notes || '',                                // N: Notes
       // O-T: new customer detail columns
-      invoiceData.customer.name || '',                        // O: Contact Name
+      invoiceData.customer.company || '',                     // O: Company Name (was wrongly the contact name before 2026-12-06)
       invoiceData.customer.phone || '',                       // P: Phone
       invoiceData.customer.address || '',                     // Q: Address
       invoiceData.customer.suburb || '',                      // R: Suburb
       invoiceData.customer.state || '',                       // S: State
       invoiceData.customer.postcode || '',                    // T: Postcode
     ];
+
+    if (existingIndex > 0) {
+      // Already in the sheet: refresh its details in place (latest edit wins)
+      // but never touch status, payment date, email-sent or reminder count.
+      const rowNo = existingIndex + 1;
+      const status = String((existing.data.values || [])[existingIndex][6] || '').trim().toLowerCase();
+      if (status === 'paid') {
+        console.log(`ℹ️ Invoice ${invNo} is already marked paid, leaving its row as it is`);
+        return { success: true, alreadyExists: true };
+      }
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: sheetId,
+        requestBody: {
+          valueInputOption: 'USER_ENTERED',
+          data: [
+            { range: `Sheet1!B${rowNo}:F${rowNo}`, values: [row.slice(1, 6)] },
+            { range: `Sheet1!I${rowNo}:J${rowNo}`, values: [row.slice(8, 10)] },
+            { range: `Sheet1!M${rowNo}:T${rowNo}`, values: [row.slice(12, 20)] },
+          ],
+        },
+      });
+      console.log(`ℹ️ Invoice ${invNo} already in Google Sheets, row ${rowNo} updated instead of adding another`);
+      return { success: true, alreadyExists: true, updated: true };
+    }
 
     await sheets.spreadsheets.values.append({
       spreadsheetId: sheetId,
