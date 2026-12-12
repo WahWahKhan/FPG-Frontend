@@ -17,6 +17,7 @@ import { Category } from "types/products";
 import Script from 'next/script';
 import { META_PIXEL_ID, trackPageView } from '../lib/metaPixel';
 import { gaEvent } from '../lib/ga4';
+import { INTERNAL_DEVICE_BOOT_SCRIPT } from '../lib/internalDevice';
 import { warmImages } from '../utils/warmImages';
 import { buyOptions } from '@/modules/Header/MenuHeader/BuyMenuHeader';
 
@@ -106,6 +107,8 @@ function AppContent({ Component, pageProps, router }: AppProps) {
         {META_PIXEL_ID && (
           <Script id="meta-pixel" strategy="afterInteractive">
             {`
+              ${INTERNAL_DEVICE_BOOT_SCRIPT}
+              if (!window.__fpgInternal) {
               !function(f,b,e,v,n,t,s)
               {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
               n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -116,11 +119,13 @@ function AppContent({ Component, pageProps, router }: AppProps) {
               'https://connect.facebook.net/en_US/fbevents.js');
               fbq('init', '${META_PIXEL_ID}');
               fbq('track', 'PageView');
+              }
             `}
           </Script>
         )}
         <Script id="google-analytics" strategy="afterInteractive">
           {`
+            ${INTERNAL_DEVICE_BOOT_SCRIPT}
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());

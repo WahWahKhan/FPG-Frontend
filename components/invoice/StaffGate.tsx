@@ -6,6 +6,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
+import { markInternalDevice } from '../../lib/internalDevice';
 
 type GateState = 'checking' | 'locked' | 'open' | 'unconfigured';
 
@@ -20,7 +21,11 @@ export default function StaffGate({ children }: { children: React.ReactNode }) {
       .then(r => r.json())
       .then((d: { staff?: boolean; configured?: boolean }) => {
         if (d.configured === false) setState('unconfigured');
-        else setState(d.staff ? 'open' : 'locked');
+        else {
+          // Staff device: stop GA4 / Meta tracking here from now on.
+          if (d.staff) markInternalDevice();
+          setState(d.staff ? 'open' : 'locked');
+        }
       })
       .catch(() => setState('locked'));
   }, []);
@@ -38,6 +43,7 @@ export default function StaffGate({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ pin }),
       });
       if (r.ok) {
+        markInternalDevice();
         setPin('');
         setState('open');
       } else {

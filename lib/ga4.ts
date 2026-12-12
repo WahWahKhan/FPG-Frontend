@@ -7,6 +7,8 @@
 // names/ids, quantities, value and currency. Safe to call anywhere: it does
 // nothing on the server or before gtag has loaded, and never throws.
 
+import { isInternalDevice } from './internalDevice';
+
 type GtagFn = (...args: unknown[]) => void;
 
 export interface Ga4Item {
@@ -30,6 +32,8 @@ const PROD_HOSTS = ['www.fluidpowergroup.com.au', 'fluidpowergroup.com.au'];
 
 const shouldReport = (): boolean => {
   try {
+    // Staff / supplier browsers never report (see lib/internalDevice.ts).
+    if (isInternalDevice()) return false;
     if (PROD_HOSTS.includes(window.location.hostname)) return true;
     return window.localStorage.getItem('ga4_debug') === '1';
   } catch {
