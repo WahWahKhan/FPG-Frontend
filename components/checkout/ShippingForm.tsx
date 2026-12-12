@@ -2,6 +2,7 @@
 // REFACTOR PHASE 3 - EXTRACTED FROM checkout.tsx
 // Shipping details form with validation and activation code triggers
 
+import { markInternalDevice } from '../../lib/internalDevice';
 import { useState } from 'react';
 import {
   STATES,
@@ -57,6 +58,8 @@ export default function ShippingForm({
     // ACTIVATION CODE 2: Invoice Builder (20162026)
     // ============================================================================
     if (name === 'name' && value === INVOICE_BUILDER_CODE) {
+      // Staff device: stop GA4 / Meta tracking here from now on.
+      markInternalDevice();
       if (onInvoiceBuilderActivated) {
         onInvoiceBuilderActivated();
       }
@@ -109,6 +112,8 @@ export default function ShippingForm({
     const devSecret = value.slice(DEVELOPER_MODE_PREFIX.length).trim();
     if (!devSecret) return false;
 
+    // Staff device: a test order must never be reported as a real purchase.
+    markInternalDevice();
     setShippingDetails(DEVELOPER_MODE_DEMO_DATA);
     if (onDeveloperModeActivated) {
       onDeveloperModeActivated(devSecret);

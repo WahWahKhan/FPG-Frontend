@@ -5,12 +5,16 @@
 // Never pass customer names, emails or phone numbers to these helpers: events
 // carry only product names/ids, quantities, value and currency.
 
+import { isInternalDevice } from './internalDevice';
+
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '';
 
 type FbqFn = (...args: unknown[]) => void;
 
 const getFbq = (): FbqFn | null => {
   if (typeof window === 'undefined' || !META_PIXEL_ID) return null;
+  // Staff / supplier browsers send nothing (see lib/internalDevice.ts).
+  if (isInternalDevice()) return null;
   const fbq = (window as unknown as { fbq?: FbqFn }).fbq;
   return typeof fbq === 'function' ? fbq : null;
 };
