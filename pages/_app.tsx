@@ -18,6 +18,7 @@ import Script from 'next/script';
 import { META_PIXEL_ID, trackPageView } from '../lib/metaPixel';
 import { gaEvent } from '../lib/ga4';
 import { INTERNAL_DEVICE_BOOT_SCRIPT } from '../lib/internalDevice';
+import { CLARITY_ID, clarityBootScript } from '../lib/clarity';
 import { warmImages } from '../utils/warmImages';
 import { buyOptions } from '@/modules/Header/MenuHeader/BuyMenuHeader';
 
@@ -121,6 +122,11 @@ function AppContent({ Component, pageProps, router }: AppProps) {
               fbq('track', 'PageView');
               }
             `}
+          </Script>
+        )}
+        {CLARITY_ID && (
+          <Script id="ms-clarity" strategy="afterInteractive">
+            {clarityBootScript(CLARITY_ID)}
           </Script>
         )}
         <Script id="google-analytics" strategy="afterInteractive">
