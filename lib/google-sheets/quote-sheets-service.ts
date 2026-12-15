@@ -83,6 +83,7 @@ export async function appendQuoteToSheet(
       quoteData.customer.suburb || '',                // P: Suburb
       quoteData.customer.state || '',                 // Q: State
       quoteData.customer.postcode || '',              // R: Postcode
+      quoteData.fulfilment === 'pickup' ? 'Pickup' : 'Delivery', // S: Delivery/Pickup (added 2026-12-15; heading typed in S1 by the owner)
     ];
 
     // Explicitly find the next empty row in column A rather than relying on
@@ -109,7 +110,7 @@ export async function appendQuoteToSheet(
           data: [
             { range: `Quotations!B${rowNo}:F${rowNo}`, values: [row.slice(1, 6)] },
             { range: `Quotations!H${rowNo}:I${rowNo}`, values: [row.slice(7, 9)] },
-            { range: `Quotations!K${rowNo}:R${rowNo}`, values: [row.slice(10, 18)] },
+            { range: `Quotations!K${rowNo}:S${rowNo}`, values: [row.slice(10, 19)] },
           ],
         },
       });
@@ -121,7 +122,7 @@ export async function appendQuoteToSheet(
 
     await sheets.spreadsheets.values.update({
       spreadsheetId: sheetId,
-      range: `Quotations!A${nextRow}:R${nextRow}`,
+      range: `Quotations!A${nextRow}:S${nextRow}`,
       valueInputOption: 'USER_ENTERED',
       requestBody: {
         values: [row],

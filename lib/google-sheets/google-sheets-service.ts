@@ -109,6 +109,7 @@ export async function appendInvoiceToSheet(
       invoiceData.customer.suburb || '',                      // R: Suburb
       invoiceData.customer.state || '',                       // S: State
       invoiceData.customer.postcode || '',                    // T: Postcode
+      invoiceData.fulfilment === 'pickup' ? 'Pickup' : 'Delivery', // U: Delivery/Pickup (added 2026-12-15; heading typed in U1 by the owner)
     ];
 
     if (existingIndex > 0) {
@@ -127,7 +128,7 @@ export async function appendInvoiceToSheet(
           data: [
             { range: `Sheet1!B${rowNo}:F${rowNo}`, values: [row.slice(1, 6)] },
             { range: `Sheet1!I${rowNo}:J${rowNo}`, values: [row.slice(8, 10)] },
-            { range: `Sheet1!M${rowNo}:T${rowNo}`, values: [row.slice(12, 20)] },
+            { range: `Sheet1!M${rowNo}:U${rowNo}`, values: [row.slice(12, 21)] },
           ],
         },
       });
@@ -137,7 +138,7 @@ export async function appendInvoiceToSheet(
 
     await sheets.spreadsheets.values.append({
       spreadsheetId: sheetId,
-      range: 'Sheet1!A:T',
+      range: 'Sheet1!A:U',
       valueInputOption: 'USER_ENTERED',
       requestBody: {
         values: [row],

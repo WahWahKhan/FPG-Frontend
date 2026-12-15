@@ -173,11 +173,20 @@ export interface ShippingAddress {
   companyName?: string;
 }
 
+/**
+ * "Pick up from our store" (no freight, no delivery address) or delivery.
+ * The server prices freight from this and stores it with the quote; capture
+ * reads it only from that quote.
+ */
+export type Fulfilment = 'delivery' | 'pickup';
+
 /** POST /api/paypal/create-order request body (new flow). NO prices/totals. */
 export interface CreateOrderRequest {
   items: ServerOrderItem[];
-  /** Address only — never a shipping cost. */
+  /** Address only — never a shipping cost. Omitted for pickup. */
   shipping?: ShippingAddress;
+  /** Delivery method chosen at checkout (missing = delivery). */
+  fulfilment?: Fulfilment;
   devMode?: DevModeSignal;
   /** Internal order number for correlation/logging (not used for pricing). */
   orderNumber?: string;
@@ -194,6 +203,8 @@ export interface CreateOrderRequest {
 /** Server-computed money breakdown returned to the browser for DISPLAY only. */
 export interface ServerBreakdown {
   currency: string;
+  /** Which delivery method these totals were priced for. */
+  fulfilment?: Fulfilment;
   subtotal: number;
   shipping: number;
   gst: number;

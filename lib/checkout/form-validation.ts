@@ -84,7 +84,7 @@ export function validateField(name: keyof ShippingDetails, value: string): strin
       break;
 
     case 'state':
-      if (value === 'Select State') {
+      if (!value || value === 'Select State') {
         error = 'Please select a state';
       }
       break;
@@ -131,12 +131,20 @@ export function validateField(name: keyof ShippingDetails, value: string): strin
  * @param shippingDetails - The complete shipping details object to validate
  * @returns Object containing validation errors (empty if all valid)
  */
-export function validateAllFields(shippingDetails: ShippingDetails): ValidationErrors {
+/** Fields only needed when the order is delivered (skipped for store pickup). */
+export const DELIVERY_ONLY_FIELDS: (keyof ShippingDetails)[] = ['address', 'suburb', 'state', 'postcode'];
+
+export function validateAllFields(
+  shippingDetails: ShippingDetails,
+  fulfilment: 'delivery' | 'pickup' = 'delivery'
+): ValidationErrors {
   const newErrors: ValidationErrors = {};
   let hasErrors = false;
   
-  // Validate all fields except optional companyName
+  // Validate all fields except optional companyName (and, for "Pick up from
+  // our store", the delivery address fields).
   (Object.entries(shippingDetails) as [keyof ShippingDetails, string][]).forEach(([fieldName, value]) => {
+    if (fulfilment === 'pickup' && DELIVERY_ONLY_FIELDS.includes(fieldName)) return;
     if (fieldName !== 'companyName') {
       const error = validateField(fieldName, value);
       if (error) {
@@ -183,7 +191,10 @@ export function createEmptyShippingDetails(): ShippingDetails {
  * @param shippingDetails - The shipping details to check
  * @returns true if form is valid and complete, false otherwise
  */
-export function isShippingFormValid(shippingDetails: ShippingDetails): boolean {
-  const errors = validateAllFields(shippingDetails);
+export function isShippingFormValid(
+  shippingDetails: ShippingDetails,
+  fulfilment: 'delivery' | 'pickup' = 'delivery'
+): boolean {
+  const errors = validateAllFields(shippingDetails, fulfilment);
   return !hasValidationErrors(errors);
 }

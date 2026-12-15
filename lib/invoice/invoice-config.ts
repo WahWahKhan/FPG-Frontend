@@ -19,7 +19,19 @@ export const COMPANY_INFO = {
     accountNumber: '1059 0324'
   },
   defaultPaymentTerms: 'EOM 30',
-  defaultDueDays: 30
+  defaultDueDays: 30,
+  // "Pick up from our store" (website checkout + Invoice Builder). The single
+  // source for the pickup address/hours shown in checkout, order emails, the
+  // ready-for-pickup email and the PDFs. Keep in step with the hours on
+  // pages/_app.tsx, hydraulic-hoses-wangaratta.tsx and Contact/ItemsContact.tsx.
+  pickup: {
+    hours: [
+      { days: 'Monday to Friday', time: '8:00am to 5:00pm' },
+      { days: 'Saturday and Sunday', time: '9:00am to 5:00pm' },
+    ],
+    instructions:
+      'Please wait for our "ready for pickup" email before you come in, and bring your order number or confirmation email.',
+  },
 };
 
 export const INVOICE_CONFIG = {

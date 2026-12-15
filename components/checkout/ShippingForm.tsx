@@ -4,6 +4,9 @@
 
 import { markInternalDevice } from '../../lib/internalDevice';
 import { useState } from 'react';
+// Direct import (not lib/invoice/index) so the checkout bundle doesn't pull in jsPDF.
+import { COMPANY_INFO } from '../../lib/invoice/invoice-config';
+import type { Fulfilment } from '../../lib/checkout/order-contract';
 import {
   STATES,
   DEVELOPER_MODE_PREFIX,
@@ -32,6 +35,9 @@ interface ShippingFormProps {
   onInvoiceBuilderActivated?: () => void;
   /** Callback when cart email mode is activated */
   onCartEmailActivated?: () => void;
+  /** Delivery or "Pick up from our store" (owned by checkout.tsx so totals update). */
+  fulfilment?: Fulfilment;
+  onFulfilmentChange?: (fulfilment: Fulfilment) => void;
 }
 
 export default function ShippingForm({ 
@@ -39,8 +45,11 @@ export default function ShippingForm({
   initialDetails,
   onDeveloperModeActivated,
   onInvoiceBuilderActivated,
-  onCartEmailActivated
+  onCartEmailActivated,
+  fulfilment = 'delivery',
+  onFulfilmentChange
 }: ShippingFormProps) {
+  const isPickup = fulfilment === 'pickup';
   // Form state
   const [shippingDetails, setShippingDetails] = useState<ShippingDetails>(
     initialDetails || createEmptyShippingDetails()
@@ -142,12 +151,15 @@ export default function ShippingForm({
   const handleSubmit = () => {
     setFormSubmitAttempted(true);
     
-    const validationErrors = validateAllFields(shippingDetails);
+    const validationErrors = validateAllFields(shippingDetails, fulfilment);
     setErrors(validationErrors);
     
     if (!hasValidationErrors(validationErrors)) {
       console.log('Shipping form valid, proceeding to payment');
-      onContinue(shippingDetails);
+      // Pickup: no delivery address is sent anywhere (blank, never "Select State").
+      onContinue(isPickup
+        ? { ...shippingDetails, address: '', suburb: '', state: '', postcode: '' }
+        : shippingDetails);
     } else {
       console.log('Shipping form has errors:', validationErrors);
       alert('Please fill in all required fields correctly.');
@@ -160,7 +172,54 @@ export default function ShippingForm({
 
   return (
     <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
-      <h2 className="text-2xl font-bold mb-4 text-gray-800">Shipping Details</h2>
+      <h2 className="text-2xl font-bold mb-4 text-gray-800">{isPickup ? 'Your Details' : 'Shipping Details'}</h2>
+
+      {/* Delivery or "Pick up from our store" */}
+      <fieldset className="mb-5">
+        <legend className="block text-sm font-bold text-gray-700 mb-2">How would you like to get your order?</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([
+            { value: 'delivery', title: 'Deliver to my address', note: 'Shipping is added at checkout' },
+            { value: 'pickup', title: 'Pick up from our store', note: `Free. ${COMPANY_INFO.address.suburb} ${COMPANY_INFO.address.state}` },
+          ] as { value: Fulfilment; title: string; note: string }[]).map(opt => {
+            const checked = fulfilment === opt.value;
+            return (
+              <label
+                key={opt.value}
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 transition-colors ${
+                  checked ? 'border-yellow-500 bg-yellow-50' : 'border-gray-300 bg-white hover:border-yellow-400'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="fulfilment"
+                  value={opt.value}
+                  checked={checked}
+                  onChange={() => onFulfilmentChange?.(opt.value)}
+                  className="mt-1 h-4 w-4 accent-yellow-500"
+                />
+                <span>
+                  <span className="block font-semibold text-gray-900">{opt.title}</span>
+                  <span className="block text-sm text-gray-600">{opt.note}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        {isPickup && (
+          <div className="mt-3 rounded-xl border border-yellow-300 bg-yellow-50 p-4 text-sm text-gray-800">
+            <p className="font-semibold text-gray-900">Pick up from</p>
+            <p>{COMPANY_INFO.name}</p>
+            <p>{COMPANY_INFO.address.street}, {COMPANY_INFO.address.suburb} {COMPANY_INFO.address.state} {COMPANY_INFO.address.postcode}</p>
+            <p className="mt-2 font-semibold text-gray-900">Opening hours</p>
+            {COMPANY_INFO.pickup.hours.map(h => (
+              <p key={h.days}>{h.days}: {h.time}</p>
+            ))}
+            <p className="mt-2">Pay online now. We&apos;ll email you when your order is ready, so please wait for that email before you come in. Bring your order number or confirmation email.</p>
+          </div>
+        )}
+      </fieldset>
+
       <p className="text-sm text-red-600 mb-4">Fields marked with * are required</p>
       
       <div className="space-y-4">
@@ -203,6 +262,9 @@ export default function ShippingForm({
           />
         </div>
 
+        {/* Delivery address (not needed for store pickup) */}
+        {!isPickup && (
+        <>
         {/* Address */}
         <div>
           <label className="block text-sm font-bold text-gray-700 mb-1">
@@ -291,6 +353,9 @@ export default function ShippingForm({
             <p className="text-red-600 text-sm mt-1">{errors.postcode}</p>
           )}
         </div>
+
+        </>
+        )}
 
         {/* Email */}
         <div>

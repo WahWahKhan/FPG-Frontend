@@ -2,37 +2,53 @@
 
 import React, { useState } from 'react';
 import { InvoiceLineItem } from '../../lib/invoice';
+import AddCustomItemForm from './AddCustomItemForm';
 
 interface InvoiceItemsEditorProps {
   items: InvoiceLineItem[];
   onItemsChange: (items: InvoiceLineItem[]) => void;
+  onAddCustomItem?: (item: InvoiceLineItem) => void;
 }
 
 const money = (n: number) =>
   `$${(n || 0).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export default function InvoiceItemsEditor({ items, onItemsChange }: InvoiceItemsEditorProps) {
+export default function InvoiceItemsEditor({ items, onItemsChange, onAddCustomItem }: InvoiceItemsEditorProps) {
   const [expandedDescriptions, setExpandedDescriptions] = useState<{ [key: string]: boolean }>({});
 
-  const handleQuantityChange = (index: number, quantity: number) => {
-    const updated = [...items];
-    updated[index].quantity = Math.max(1, quantity);
-    updated[index].subtotal = updated[index].quantity * updated[index].unitPrice;
-    onItemsChange(updated);
+  // Every edit makes a NEW line object. The lines used to be changed in place,
+  // and the last generated invoice/quote holds the same objects, so editing a
+  // line after Generate changed the emailed PDF's lines but not its totals.
+  const updateItem = (index: number, patch: Partial<InvoiceLineItem>) => {
+    onItemsChange(items.map((item, i) => {
+      if (i !== index) return item;
+      const next = { ...item, ...patch };
+      next.subtotal = next.quantity * next.unitPrice;
+      return next;
+    }));
   };
 
-  const handlePriceChange = (index: number, price: number) => {
-    const updated = [...items];
-    updated[index].unitPrice = Math.max(0, price);
-    updated[index].subtotal = updated[index].quantity * updated[index].unitPrice;
-    onItemsChange(updated);
+  const handleQuantityChange = (index: number, quantity: number) =>
+    updateItem(index, { quantity: Math.max(1, quantity) });
+
+  const handlePriceChange = (index: number, price: number) =>
+    updateItem(index, { unitPrice: Math.max(0, price) });
+
+  const handleDescriptionChange = (index: number, description: string) =>
+    updateItem(index, { description });
+
+  // Custom items only: their name (the required description) and part number
+  // stay editable. The name can't be left empty, so the PDF never prints a
+  // blank line.
+  const handleNameChange = (index: number, name: string) =>
+    updateItem(index, { name });
+
+  const handleNameBlur = (index: number) => {
+    if (!items[index]?.name.trim()) updateItem(index, { name: 'Custom item' });
   };
 
-  const handleDescriptionChange = (index: number, description: string) => {
-    const updated = [...items];
-    updated[index].description = description;
-    onItemsChange(updated);
-  };
+  const handlePartNumberChange = (index: number, partNumber: string) =>
+    updateItem(index, { partNumber: partNumber || undefined });
 
   const toggleDescription = (itemId: string) => {
     setExpandedDescriptions(prev => ({
@@ -79,6 +95,48 @@ export default function InvoiceItemsEditor({ items, onItemsChange }: InvoiceItem
     </button>
   );
 
+  const customBadge = (
+    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+      Custom
+    </span>
+  );
+
+  // Product name cell. Catalogue lines show the name (+ part number if any);
+  // custom lines get inputs for the description and part number.
+  const renderNameCell = (item: InvoiceLineItem, index: number) => {
+    if (!item.isCustom) {
+      return (
+        <div className="min-w-0">
+          <span className="text-sm text-zinc-900 font-medium">{item.name}</span>
+          {item.partNumber && <span className="block text-xs text-zinc-500">Part No: {item.partNumber}</span>}
+        </div>
+      );
+    }
+    return (
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex items-center gap-2">
+          {customBadge}
+          <input
+            type="text"
+            value={item.name}
+            onChange={(e) => handleNameChange(index, e.target.value)}
+            onBlur={() => handleNameBlur(index)}
+            aria-label="Custom item description"
+            className={`w-full min-w-0 px-2 py-1.5 text-sm font-medium text-zinc-900 ${inputBase}`}
+          />
+        </div>
+        <input
+          type="text"
+          value={item.partNumber || ''}
+          onChange={(e) => handlePartNumberChange(index, e.target.value)}
+          placeholder="Part number (optional)"
+          aria-label="Custom item part number"
+          className={`w-full px-2 py-1 text-xs text-zinc-700 ${inputBase}`}
+        />
+      </div>
+    );
+  };
+
   const renderDescriptionBox = (item: InvoiceLineItem, index: number) => (
     <textarea
       value={item.description || ''}
@@ -98,7 +156,7 @@ export default function InvoiceItemsEditor({ items, onItemsChange }: InvoiceItem
 
       {items.length === 0 && (
         <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500">
-          No items yet. Add products from the catalogue.
+          No items yet. Add products from the catalogue, or add a custom item below.
         </p>
       )}
 
@@ -122,7 +180,7 @@ export default function InvoiceItemsEditor({ items, onItemsChange }: InvoiceItem
                     <td className="px-4 py-3 text-left">
                       <div className="flex items-center gap-2">
                         {renderDescriptionToggle(item)}
-                        <span className="text-sm text-zinc-900 font-medium">{item.name}</span>
+                        {renderNameCell(item, index)}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -168,7 +226,14 @@ export default function InvoiceItemsEditor({ items, onItemsChange }: InvoiceItem
             <li key={item.id} className="rounded-xl ring-1 ring-zinc-200 p-3">
               <div className="flex items-start gap-2">
                 {renderDescriptionToggle(item)}
-                <p className="flex-1 text-sm font-semibold text-zinc-900">{item.name}</p>
+                <div className="flex-1 min-w-0">
+                  {item.isCustom ? renderNameCell(item, index) : (
+                    <>
+                      <p className="text-sm font-semibold text-zinc-900">{item.name}</p>
+                      {item.partNumber && <p className="text-xs text-zinc-500">Part No: {item.partNumber}</p>}
+                    </>
+                  )}
+                </div>
                 {renderRemoveButton(index)}
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 items-end">
@@ -206,6 +271,12 @@ export default function InvoiceItemsEditor({ items, onItemsChange }: InvoiceItem
             </li>
           ))}
         </ul>
+      )}
+
+      {onAddCustomItem && (
+        <div className="mt-4 py-1">
+          <AddCustomItemForm onAdd={onAddCustomItem} />
+        </div>
       )}
 
       <p className="mt-4 text-xs sm:text-sm text-zinc-500">
