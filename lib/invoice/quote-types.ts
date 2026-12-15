@@ -1,6 +1,6 @@
 // lib/invoice/quote-types.ts
 
-import { InvoiceCustomer, InvoiceShippingAddress, InvoiceLineItem } from './invoice-types';
+import { InvoiceCustomer, InvoiceShippingAddress, InvoiceLineItem, Fulfilment } from './invoice-types';
 
 export interface QuoteData {
   quoteNumber: string;
@@ -22,6 +22,7 @@ export interface QuoteData {
   shippingCharge: number;
   gst: number;
   total: number;
+  fulfilment?: Fulfilment; // missing = delivery
 }
 
 export type QuoteValidityTerm = '30 Days' | '60 Days' | '90 Days';

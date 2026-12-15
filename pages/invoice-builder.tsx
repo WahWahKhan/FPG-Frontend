@@ -11,6 +11,7 @@ import {
   InvoiceLineItem,
   SupplierInvoiceData,
   PaymentTerm,
+  Fulfilment,
   generateInvoicePDF,
   calculateDueDate,
   INVOICE_CONFIG
@@ -58,6 +59,9 @@ function InvoiceBuilder() {
   const [paymentTerms, setPaymentTerms] = useState<PaymentTerm>('EOM 30');
   const [discount, setDiscount] = useState(0);
   const [shippingCharge, setShippingCharge] = useState(-1);
+  // Delivery (freight + "Deliver To") or "Pick up from our store" (no freight;
+  // the PDF prints the pickup address and hours instead of a delivery address).
+  const [fulfilment, setFulfilment] = useState<Fulfilment>('delivery');
   const [notes, setNotes] = useState('');
   const [hasGenerated, setHasGenerated] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -110,11 +114,16 @@ function InvoiceBuilder() {
     const existingIndex = items.findIndex(item => item.id === productId);
 
     if (existingIndex >= 0) {
-      const updated = [...items];
-      updated[existingIndex].quantity += 1;
-      updated[existingIndex].subtotal = updated[existingIndex].quantity * updated[existingIndex].unitPrice;
+      // New objects, never edit the existing line in place: the last generated
+      // invoice/quote holds the same line objects, and editing them in place
+      // changed the emailed PDF's lines without changing its totals.
+      const prev = items[existingIndex];
+      const quantity = prev.quantity + 1;
+      const updated = items.map((item, i) =>
+        i === existingIndex ? { ...item, quantity, subtotal: quantity * item.unitPrice } : item
+      );
       setItems(updated);
-      showToast(`Quantity increased to ${updated[existingIndex].quantity}`);
+      showToast(`Quantity increased to ${quantity}`);
     } else {
       setItems([...items, newItem]);
       showToast(`${productName} added to ${isQuoteMode ? 'quote' : 'invoice'}`);
@@ -249,11 +258,25 @@ function InvoiceBuilder() {
     }
   }, []);
 
+  // Custom item typed in by staff: saved only with this invoice/quote (the
+  // tracker stores totals, not lines), never added to the product catalogue.
+  const handleAddCustomItem = (item: InvoiceLineItem) => {
+    setItems(prev => [...prev, item]);
+    showToast(`${item.name} added to ${isQuoteMode ? 'quote' : 'invoice'}`);
+  };
+
+  // Freight actually charged: always 0 for pickup.
+  const effectiveShipping = fulfilment === 'pickup' ? 0 : (shippingCharge <= 0 ? 0 : shippingCharge);
+
+  // Snapshot of the lines for a generated document, so later edits in the
+  // builder can never leak into it.
+  const snapshotItems = () => items.map(item => ({ ...item }));
+
   const calculateTotals = () => {
     const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
     const discountAmount = subtotal * (discount / 100);
     const subtotalAfterDiscount = subtotal - discountAmount;
-    const charge = shippingCharge <= 0 ? 0 : shippingCharge;
+    const charge = effectiveShipping;
     const gst = (subtotalAfterDiscount + charge) * INVOICE_CONFIG.gstRate;
     const total = subtotalAfterDiscount + charge + gst;
     return { subtotal, discountAmount, gst, total };
@@ -269,7 +292,7 @@ function InvoiceBuilder() {
     customer.suburb.trim() !== '' &&
     customer.state.trim() !== '' &&
     customer.postcode.trim() !== '' &&
-    shippingCharge >= 0 &&
+    (fulfilment === 'pickup' || shippingCharge >= 0) &&
     items.length > 0;
 
   // Re-generating after a correction keeps the same invoice/quote number, so the
@@ -299,17 +322,18 @@ function InvoiceBuilder() {
         manualExpiryDate,
         sourceRef,
         customer,
-        shippingAddress,
+        shippingAddress: fulfilment === 'pickup' ? null : shippingAddress,
         poNumber: poNumber.trim() || 'N/A',
         quoteValidFor,
         discount,
         notes,
-        items,
+        items: snapshotItems(),
         subtotal: totals.subtotal,
         discountAmount: totals.discountAmount,
-        shippingCharge: shippingCharge <= 0 ? 0 : shippingCharge,
+        shippingCharge: effectiveShipping,
         gst: totals.gst,
-        total: totals.total
+        total: totals.total,
+        fulfilment
       };
 
       try {
@@ -332,17 +356,18 @@ function InvoiceBuilder() {
         invoiceDate: activeDate,
         dueDate,
         customer,
-        shippingAddress,
+        shippingAddress: fulfilment === 'pickup' ? null : shippingAddress,
         poNumber: poNumber.trim() || 'N/A',
         paymentTerms,
         discount,
         notes,
-        items,
+        items: snapshotItems(),
         subtotal: totals.subtotal,
         discountAmount: totals.discountAmount,
-        shippingCharge: shippingCharge <= 0 ? 0 : shippingCharge,
+        shippingCharge: effectiveShipping,
         gst: totals.gst,
-        total: totals.total
+        total: totals.total,
+        fulfilment
       };
 
       try {
@@ -366,6 +391,7 @@ function InvoiceBuilder() {
     setPONumber('');
     setDiscount(0);
     setShippingCharge(-1);
+    setFulfilment('delivery');
     setNotes('');
     setHasGenerated(false);
     setLastGeneratedInvoice(null);
@@ -438,7 +464,7 @@ function InvoiceBuilder() {
       ? (manualExpiryDate || calculateExpiryDate(activeDate, quoteValidFor))
       : calculateDueDate(activeDate, paymentTerms),
     customer,
-    shippingAddress,
+    shippingAddress: fulfilment === 'pickup' ? null : shippingAddress,
     poNumber: poNumber.trim() || 'N/A',
     paymentTerms,
     discount,
@@ -446,9 +472,10 @@ function InvoiceBuilder() {
     items,
     subtotal: totals.subtotal,
     discountAmount: totals.discountAmount,
-    shippingCharge: shippingCharge <= 0 ? 0 : shippingCharge,
+    shippingCharge: effectiveShipping,
     gst: totals.gst,
-    total: totals.total
+    total: totals.total,
+    fulfilment
   };
 
   // Header label changes based on mode
@@ -584,6 +611,8 @@ function InvoiceBuilder() {
                       paymentTerms={paymentTerms}
                       discount={discount}
                       shippingCharge={shippingCharge}
+                      fulfilment={fulfilment}
+                      onFulfilmentChange={setFulfilment}
                       notes={notes}
                       onCustomerChange={setCustomer}
                       onShippingAddressChange={setShippingAddress}
@@ -604,6 +633,7 @@ function InvoiceBuilder() {
                     <InvoiceItemsEditor
                       items={items}
                       onItemsChange={setItems}
+                      onAddCustomItem={handleAddCustomItem}
                     />
 
                     <InvoicePreview invoiceData={previewData} isQuoteMode={isQuoteMode} />

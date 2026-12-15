@@ -6,7 +6,7 @@
 import jsPDF from 'jspdf';
 import { QuoteData } from './quote-types';
 import { COMPANY_INFO } from './invoice-config';
-import { renderBrandedDocument, formatDocDate, money } from './branded-pdf';
+import { renderBrandedDocument, formatDocDate, money, pickupParty, freightRow } from './branded-pdf';
 
 const join = (...parts: (string | undefined | null)[]) =>
   parts.map(p => (p || '').trim()).filter(Boolean).join(' ');
@@ -29,10 +29,7 @@ export const generateQuotePDF = (quoteData: QuoteData): jsPDF => {
       value: `-${money(quoteData.discountAmount)}`,
     });
   }
-  totalsRows.push({
-    label: 'Shipping',
-    value: quoteData.shippingCharge === 0 ? 'Free' : money(quoteData.shippingCharge),
-  });
+  totalsRows.push(freightRow(quoteData.shippingCharge, quoteData.fulfilment));
   totalsRows.push({ label: 'GST 10%', value: money(quoteData.gst) });
 
   const meta = [
@@ -74,11 +71,13 @@ export const generateQuotePDF = (quoteData: QuoteData): jsPDF => {
         'Australia',
       ],
     },
-    shipTo: {
-      heading: 'Deliver To',
-      name: ship.company || c.name,
-      lines: [ship.address, join(ship.suburb, ship.state, ship.postcode), 'Australia'],
-    },
+    shipTo: quoteData.fulfilment === 'pickup'
+      ? pickupParty()
+      : {
+          heading: 'Deliver To',
+          name: ship.company || c.name,
+          lines: [ship.address, join(ship.suburb, ship.state, ship.postcode), 'Australia'],
+        },
     details: { heading: 'Contact & Validity', rows: detailsRows },
     items: quoteData.items,
     infoPanel: {

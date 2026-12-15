@@ -17,6 +17,7 @@ const money = (n: number) =>
 
 export default function InvoicePreview({ invoiceData, isQuoteMode = false }: InvoicePreviewProps) {
   const c = invoiceData.customer;
+  const isPickup = invoiceData.fulfilment === 'pickup';
   return (
     <div className="bg-white rounded-2xl shadow-sm ring-1 ring-zinc-200 p-4 sm:p-6">
       <h2 className="text-lg sm:text-xl font-bold mb-4 text-zinc-900">{isQuoteMode ? 'Quotation' : 'Invoice'} Preview</h2>
@@ -57,13 +58,26 @@ export default function InvoicePreview({ invoiceData, isQuoteMode = false }: Inv
             <span className="flex-1 bg-zinc-900" />
           </div>
 
-          {/* Customer */}
-          <div className="mb-4">
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500 mb-1">{isQuoteMode ? 'Quote for' : 'Bill to'}</h4>
-            <p className="text-sm font-semibold text-zinc-900">{c.company || c.name || '—'}</p>
-            {c.company && c.name && <p className="text-sm text-zinc-700">Attn: {c.name}</p>}
-            <p className="text-sm text-zinc-700">{c.address}</p>
-            <p className="text-sm text-zinc-700">{[c.suburb, c.state, c.postcode].filter(Boolean).join(' ')}</p>
+          {/* Customer + delivery / pickup */}
+          <div className="mb-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500 mb-1">{isQuoteMode ? 'Quote for' : 'Bill to'}</h4>
+              <p className="text-sm font-semibold text-zinc-900">{c.company || c.name || '—'}</p>
+              {c.company && c.name && <p className="text-sm text-zinc-700">Attn: {c.name}</p>}
+              <p className="text-sm text-zinc-700">{c.address}</p>
+              <p className="text-sm text-zinc-700">{[c.suburb, c.state, c.postcode].filter(Boolean).join(' ')}</p>
+            </div>
+            {isPickup && (
+              <div>
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500 mb-1">Pick up from</h4>
+                <p className="text-sm font-semibold text-zinc-900">{COMPANY_INFO.name}</p>
+                <p className="text-sm text-zinc-700">{COMPANY_INFO.address.street}</p>
+                <p className="text-sm text-zinc-700">{COMPANY_INFO.address.suburb} {COMPANY_INFO.address.state} {COMPANY_INFO.address.postcode}</p>
+                {COMPANY_INFO.pickup.hours.map(h => (
+                  <p key={h.days} className="text-xs text-zinc-600">{h.days}: {h.time}</p>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Items */}
@@ -82,13 +96,14 @@ export default function InvoicePreview({ invoiceData, isQuoteMode = false }: Inv
                   <tr key={index} className={`border-b border-zinc-100 ${index % 2 === 0 ? 'bg-amber-50/60' : ''}`}>
                     <td className="px-3 py-2 text-left align-top">
                       <div className="text-sm font-medium text-zinc-900">{item.name}</div>
+                      {item.partNumber && <div className="text-xs text-zinc-500">Part No: {item.partNumber}</div>}
                       {item.description && item.description.trim() && (
                         <div className="text-xs text-zinc-500 italic mt-1 whitespace-pre-wrap">{item.description}</div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-center text-sm text-zinc-700 align-top">{item.quantity}</td>
-                    <td className="hidden sm:table-cell px-3 py-2 text-right text-sm text-zinc-700 align-top">{money(item.unitPrice)}</td>
-                    <td className="px-3 py-2 text-right text-sm font-semibold text-zinc-900 align-top">{money(item.subtotal)}</td>
+                    <td className="px-3 py-2 text-center text-sm text-zinc-700 align-middle">{item.quantity}</td>
+                    <td className="hidden sm:table-cell px-3 py-2 text-right text-sm text-zinc-700 align-middle">{money(item.unitPrice)}</td>
+                    <td className="px-3 py-2 text-right text-sm font-semibold text-zinc-900 align-middle">{money(item.subtotal)}</td>
                   </tr>
                 ))}
                 {invoiceData.items.length === 0 && (
@@ -124,7 +139,9 @@ export default function InvoicePreview({ invoiceData, isQuoteMode = false }: Inv
               {invoiceData.discount > 0 && (
                 <Row label={`Discount (${invoiceData.discount}%)`} value={`-${money(invoiceData.discountAmount)}`} danger />
               )}
-              <Row label="Shipping" value={invoiceData.shippingCharge === 0 ? 'Free' : money(invoiceData.shippingCharge)} />
+              {isPickup
+                ? <Row label="Freight" value="Pickup" />
+                : <Row label="Shipping" value={invoiceData.shippingCharge === 0 ? 'Free' : money(invoiceData.shippingCharge)} />}
               <Row label="GST 10%" value={money(invoiceData.gst)} />
               <div className="mt-2 flex items-center justify-between rounded-lg bg-primary px-3 py-2.5">
                 <span className="text-xs font-bold uppercase tracking-[0.15em] text-zinc-900">{isQuoteMode ? 'Quote total' : 'Total due'} (AUD)</span>

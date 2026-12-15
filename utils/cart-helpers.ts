@@ -136,7 +136,7 @@ const isTube360OverLength = (item: IItemCart): boolean =>
  * Calculate cart totals
  * NOW SUPPORTS: Website Products, PWA Orders, and Trac 360 Orders
  */
-export const calculateCartTotals = (items: IItemCart[]) => {
+export const calculateCartTotals = (items: IItemCart[], fulfilment: 'delivery' | 'pickup' = 'delivery') => {
   const normalizedItems = items.map(normalizeCartItem);
   const { websiteItems, pwaItems, trac360Items, function360Items, tube360Items } = separateCartItems(normalizedItems);
   
@@ -163,7 +163,9 @@ export const calculateCartTotals = (items: IItemCart[]) => {
 
   const subtotal = websiteTotal + pwaTotal + trac360Total + function360Total + tube360Total;
   const steelTubesShippingTriggered = normalizedItems.some((i) => isSteelTubesLine(i) || isTube360OverLength(i));
-  const shipping = steelTubesShippingTriggered ? STEEL_TUBES_SHIPPING : 12.85;
+  // "Pick up from our store": no freight at all, including the $80 rate
+  // (mirrors the backend lib/pricing/index.js totalsFromLines).
+  const shipping = fulfilment === 'pickup' ? 0 : (steelTubesShippingTriggered ? STEEL_TUBES_SHIPPING : 12.85);
   const gst = (subtotal + shipping) * 0.10;
   const total = subtotal + shipping + gst;
   

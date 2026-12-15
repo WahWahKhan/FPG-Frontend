@@ -10,6 +10,8 @@ import Image from 'next/image';
 import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
 import { IItemCart } from '../types/cart';
+// Direct import (not lib/invoice/index) so this page doesn't pull in jsPDF.
+import { COMPANY_INFO } from '../lib/invoice/invoice-config';
 
 // ========================================
 // TYPE DEFINITIONS
@@ -99,6 +101,7 @@ interface OrderData {
   function360Orders: Function360Order[];
   tube360Orders?: Tube360Order[];
   totals: OrderTotals;
+  fulfilment?: 'delivery' | 'pickup'; // missing = delivery (orders placed before pickup existed)
 }
 
 // ========================================
@@ -401,6 +404,8 @@ export default function OrderConfirmation() {
       </div>
     );
   }
+
+  const isPickupOrder = orderData.fulfilment === 'pickup';
 
   // ========================================
   // RENDER ORDER CONFIRMATION
@@ -830,8 +835,10 @@ export default function OrderConfirmation() {
                   <span className="text-gray-900">{formatCurrency(orderData.totals.subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Shipping</span>
-                  <span className="text-gray-900">{formatCurrency(orderData.totals.shipping)}</span>
+                  <span className="text-gray-600">{isPickupOrder ? 'Pickup from store' : 'Shipping'}</span>
+                  <span className="text-gray-900">
+                    {isPickupOrder && orderData.totals.shipping === 0 ? 'Free' : formatCurrency(orderData.totals.shipping)}
+                  </span>
                 </div>
                 <div className="flex justify-between pb-2 border-b border-gray-300">
                   <span className="text-gray-600">GST (10%)</span>
@@ -844,7 +851,29 @@ export default function OrderConfirmation() {
               </div>
             </div>
 
+            {/* Pickup details ("Pick up from our store") */}
+            {isPickupOrder && (
+            <div className="px-6 py-8 sm:px-10 border-b border-gray-200">
+              <h2 className="text-xl font-bold text-gray-900 mb-4">Pick Up From Our Store</h2>
+              <div className="text-sm text-gray-700 space-y-1">
+                <p className="font-semibold">{COMPANY_INFO.name}</p>
+                <p>{COMPANY_INFO.address.street}</p>
+                <p>{COMPANY_INFO.address.suburb} {COMPANY_INFO.address.state} {COMPANY_INFO.address.postcode}</p>
+                <p className="pt-2 font-semibold">Opening hours</p>
+                {COMPANY_INFO.pickup.hours.map(h => (
+                  <p key={h.days}>{h.days}: {h.time}</p>
+                ))}
+                <p className="pt-3 rounded-lg bg-yellow-50 border border-yellow-300 p-3 text-gray-800">
+                  <strong>Please wait for our &quot;ready for pickup&quot; email before you come in.</strong>{' '}
+                  Bring your order number (#{orderData.orderNumber}) or your confirmation email when you collect.
+                </p>
+                <p className="pt-2">Your phone: {orderData.userDetails.phone}</p>
+              </div>
+            </div>
+            )}
+
             {/* Shipping Address Section */}
+            {!isPickupOrder && (
             <div className="px-6 py-8 sm:px-10 border-b border-gray-200">
               <h2 className="text-xl font-bold text-gray-900 mb-4">Shipping Address</h2>
               <div className="text-sm text-gray-700 space-y-1">
@@ -862,6 +891,7 @@ export default function OrderConfirmation() {
                 <p className="pt-2">Phone: {orderData.userDetails.phone}</p>
               </div>
             </div>
+            )}
 
             {/* What's Next Section */}
             <div className="px-6 py-8 sm:px-10 border-b border-gray-200">
@@ -869,11 +899,13 @@ export default function OrderConfirmation() {
               <div className="space-y-3 text-sm text-gray-700">
                 <div className="flex items-start">
                   <span className="text-yellow-500 font-bold mr-3 text-lg">1.</span>
-                  <p>We&apos;re preparing your order for shipment</p>
+                  <p>{isPickupOrder ? 'We\u2019re getting your order ready for pickup' : 'We\u2019re preparing your order for shipment'}</p>
                 </div>
                 <div className="flex items-start">
                   <span className="text-yellow-500 font-bold mr-3 text-lg">2.</span>
-                  <p>You&apos;ll receive tracking information via email once your order ships</p>
+                  <p>{isPickupOrder
+                    ? 'We\u2019ll email you when it\u2019s ready to collect. Please wait for that email before you come in'
+                    : 'You\u2019ll receive tracking information via email once your order ships'}</p>
                 </div>
                 <div className="flex items-start">
                   <span className="text-yellow-500 font-bold mr-3 text-lg">3.</span>

@@ -29,6 +29,7 @@ export const BRAND = {
 export interface BrandedLineItem {
   name: string;
   description?: string;
+  partNumber?: string; // printed as "Part No: ..." under the name (custom items)
   quantity: number;
   unitPrice: number;
   subtotal: number;
@@ -64,6 +65,27 @@ export const formatDocDate = (dateString: string): string => {
   if (isNaN(d.getTime())) return safe(dateString);
   return d.toLocaleDateString('en-AU', { day: '2-digit', month: 'short', year: 'numeric' });
 };
+
+// "Pick up from our store": the party panel printed instead of "Deliver To",
+// and the freight row. Address + hours come from COMPANY_INFO (invoice-config).
+export const pickupParty = (heading = 'Pick Up From'): BrandedParty => {
+  const a = COMPANY_INFO.address;
+  return {
+    heading,
+    name: COMPANY_INFO.name,
+    lines: [
+      a.street,
+      `${a.suburb} ${a.state} ${a.postcode}`,
+      ...COMPANY_INFO.pickup.hours.map(h => `${h.days}: ${h.time}`),
+      'No freight: customer collects in store',
+    ],
+  };
+};
+
+export const freightRow = (shippingCharge: number, fulfilment?: string): { label: string; value: string } =>
+  fulfilment === 'pickup'
+    ? { label: 'Freight', value: 'Pickup' }
+    : { label: 'Shipping', value: shippingCharge === 0 ? 'Free' : money(shippingCharge) };
 
 export function renderBrandedDocument(o: BrandedDocOptions): jsPDF {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
@@ -232,14 +254,26 @@ export function renderBrandedDocument(o: BrandedDocOptions): jsPDF {
   const descFont = 7.4;
   const descLineH = 3.3;
 
-  const descLinesFor = (text: string): string[] => {
-    font('italic', descFont);
-    return doc.splitTextToSize(text, descColW - 6);
+  // Muted lines under the product name: "Part No: ..." (normal) then the
+  // description (italic).
+  const subLinesFor = (item: BrandedLineItem): { text: string; italic: boolean }[] => {
+    const out: { text: string; italic: boolean }[] = [];
+    const pn = safe(item.partNumber).trim();
+    if (pn) {
+      font('normal', descFont);
+      (doc.splitTextToSize(`Part No: ${pn}`, descColW - 6) as string[]).forEach(text => out.push({ text, italic: false }));
+    }
+    const desc = safe(item.description).trim();
+    if (desc) {
+      font('italic', descFont);
+      (doc.splitTextToSize(desc, descColW - 6) as string[]).forEach(text => out.push({ text, italic: true }));
+    }
+    return out;
   };
 
   const body = o.items.map((item, idx) => {
-    const hasDesc = !!(item.description && item.description.trim());
-    const lines = hasDesc ? descLinesFor(item.description as string) : [];
+    const lines = subLinesFor(item);
+    const hasDesc = lines.length > 0;
     return [
       { content: String(idx + 1), styles: { textColor: BRAND.muted } },
       {
@@ -280,11 +314,13 @@ export function renderBrandedDocument(o: BrandedDocOptions): jsPDF {
     },
     alternateRowStyles: { fillColor: BRAND.goldTint },
     columnStyles: {
-      0: { cellWidth: 12, halign: 'center' },
+      0: { cellWidth: 12, halign: 'center', valign: 'middle' },
       1: { cellWidth: 'auto', halign: 'left' },
-      2: { cellWidth: 22, halign: 'center' },
-      3: { cellWidth: 34, halign: 'right' },
-      4: { cellWidth: 36, halign: 'right', fontStyle: 'bold', textColor: BRAND.ink },
+      // Qty / price / amount sit in the middle of the row when the product cell
+      // is taller (part number or description lines under the name).
+      2: { cellWidth: 22, halign: 'center', valign: 'middle' },
+      3: { cellWidth: 34, halign: 'right', valign: 'middle' },
+      4: { cellWidth: 36, halign: 'right', valign: 'middle', fontStyle: 'bold', textColor: BRAND.ink },
     },
     didParseCell: (data) => {
       if (data.section === 'head') {
@@ -300,11 +336,16 @@ export function renderBrandedDocument(o: BrandedDocOptions): jsPDF {
     didDrawCell: (data) => {
       if (data.section !== 'body' || data.column.index !== 1) return;
       const item = o.items[data.row.index];
-      if (!item?.description || !item.description.trim()) return;
-      const lines = descLinesFor(item.description);
+      if (!item) return;
+      const lines = subLinesFor(item);
+      if (!lines.length) return;
       ink(BRAND.muted);
       let y = data.cell.y + 9;
-      lines.forEach(l => { doc.text(l, data.cell.x + 3, y); y += descLineH; });
+      lines.forEach(l => {
+        font(l.italic ? 'italic' : 'normal', descFont);
+        doc.text(l.text, data.cell.x + 3, y);
+        y += descLineH;
+      });
       font('normal', 8.6);
       ink(BRAND.text);
     },

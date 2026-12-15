@@ -31,7 +31,7 @@ interface CheckoutProgressProps {
             }}
           >
             <div>1.</div>
-            <div>Shipping Details</div>
+            <div>Delivery &amp; Details</div>
           </div>
   
           {/* Connector Line */}

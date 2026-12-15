@@ -1,7 +1,7 @@
 // components/invoice/CustomerDetailsForm.tsx
 
 import React, { useState } from 'react';
-import { InvoiceCustomer, InvoiceShippingAddress, PAYMENT_TERMS, PaymentTerm } from '../../lib/invoice';
+import { InvoiceCustomer, InvoiceShippingAddress, PAYMENT_TERMS, PaymentTerm, Fulfilment, COMPANY_INFO } from '../../lib/invoice';
 import { QUOTE_VALIDITY_TERMS, QuoteValidityTerm } from '../../lib/invoice/quote-types';
 import AutocompleteInput from './AutocompleteInput';
 import type { CustomerSuggestion } from '../../lib/invoice/customer-suggestions';
@@ -13,6 +13,8 @@ interface CustomerDetailsFormProps {
   paymentTerms: PaymentTerm;
   discount: number;
   shippingCharge: number;
+  fulfilment?: Fulfilment;
+  onFulfilmentChange?: (fulfilment: Fulfilment) => void;
   notes: string;
   onCustomerChange: (customer: InvoiceCustomer) => void;
   onShippingAddressChange?: (shipping: InvoiceShippingAddress | null) => void;
@@ -41,6 +43,8 @@ export default function CustomerDetailsForm({
   paymentTerms,
   discount,
   shippingCharge,
+  fulfilment = 'delivery',
+  onFulfilmentChange,
   notes,
   onCustomerChange,
   onShippingAddressChange,
@@ -242,7 +246,39 @@ export default function CustomerDetailsForm({
           </div>
         </div>
 
-        {/* Shipping Address Toggle */}
+        {/* Delivery or Pickup */}
+        <div className="md:col-span-2 mt-4">
+          <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500 mb-3 pb-2 border-b-2 border-primary/60">Delivery or Pickup</h3>
+          <div className="flex flex-wrap gap-2 py-1" role="radiogroup" aria-label="Delivery or pickup">
+            {([
+              { value: 'delivery', label: 'Delivery' },
+              { value: 'pickup', label: 'Pickup from our store' },
+            ] as { value: Fulfilment; label: string }[]).map(opt => (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={fulfilment === opt.value}
+                onClick={() => onFulfilmentChange?.(opt.value)}
+                className={`glass-btn ${fulfilment === opt.value ? 'glass-btn-gold' : ''} rounded-full px-4 py-2 text-sm font-semibold`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          {fulfilment === 'pickup' && (
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-zinc-700">
+              <p className="font-semibold text-zinc-900">No freight. The PDF prints our pickup details instead of a delivery address:</p>
+              <p className="mt-1">{COMPANY_INFO.address.street}, {COMPANY_INFO.address.suburb} {COMPANY_INFO.address.state} {COMPANY_INFO.address.postcode}</p>
+              {COMPANY_INFO.pickup.hours.map(h => (
+                <p key={h.days}>{h.days}: {h.time}</p>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Shipping Address Toggle (delivery only) */}
+        {fulfilment !== 'pickup' && (
         <div className="md:col-span-2 mt-4 mb-2">
           <label className="flex items-center space-x-3 cursor-pointer">
             <input
@@ -256,9 +292,10 @@ export default function CustomerDetailsForm({
             </span>
           </label>
         </div>
+        )}
 
-        {/* Shipping Address Section (Conditional) */}
-        {!sameAsBilling && (
+        {/* Shipping Address Section (Conditional, delivery only) */}
+        {fulfilment !== 'pickup' && !sameAsBilling && (
           <>
             <div className="md:col-span-2 mt-4">
               <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500 mb-1 pb-2 border-b-2 border-primary/60">Shipping Address</h3>
@@ -475,8 +512,13 @@ export default function CustomerDetailsForm({
 
         <div className="col-span-1 md:col-span-1">
           <label className="block text-sm font-medium text-zinc-700 mb-1">
-            Shipping Charges *
+            Shipping Charges {fulfilment === 'pickup' ? '' : '*'}
           </label>
+          {fulfilment === 'pickup' ? (
+            <p className="px-3 py-2.5 text-base sm:text-sm rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600">
+              Pickup: no freight
+            </p>
+          ) : (
           <input
             type="number"
             min="0"
@@ -489,6 +531,7 @@ export default function CustomerDetailsForm({
             className={INPUT_CLASS}
             required
           />
+          )}
         </div>
 
         <div className="md:col-span-2">

@@ -30,7 +30,9 @@ import {
   CreateOrderResponse,
   CaptureOrderRequest,
   ServerBreakdown,
+  Fulfilment,
 } from '../lib/checkout/order-contract';
+import { COMPANY_INFO } from '../lib/invoice/invoice-config';
 
 // PHASE 1 - Component imports
 import CheckoutProgress from '../components/checkout/CheckoutProgress';
@@ -122,6 +124,16 @@ export default function CheckoutPage() {
   // PHASE 3: Shipping details now managed by ShippingForm component
   // Parent only needs to store the validated details for payment step
   const [shippingDetails, setShippingDetails] = useState<ShippingDetails | null>(null);
+
+  // Delivery or "Pick up from our store" (no freight, no delivery address).
+  // Changing it drops any PayPal-bound quote: that one was priced for the
+  // other method, and a new PayPal order is created on the next click.
+  const [fulfilment, setFulfilment] = useState<Fulfilment>('delivery');
+  const isPickup = fulfilment === 'pickup';
+  const handleFulfilmentChange = (next: Fulfilment) => {
+    setFulfilment(next);
+    setServerQuote(null);
+  };
 
   // The payment section (PayPal buttons) replaces the taller shipping form
   // in place, at whatever scroll position the user was at after filling it
@@ -225,7 +237,7 @@ export default function CheckoutPage() {
         const res = await fetch(`${API_BASE_URL}/api/paypal/quote`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: buildServerOrderItems(items) }),
+          body: JSON.stringify({ items: buildServerOrderItems(items), fulfilment }),
           signal: controller.signal,
         });
         if (!res.ok) throw new Error(`quote failed (${res.status})`);
@@ -242,7 +254,7 @@ export default function CheckoutPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [items]);
+  }, [items, fulfilment]);
 
   const { pwaItems, websiteItems, trac360Items, function360Items, tube360Items } = separateCartItems(items);
   console.log('📊 [CHECKOUT] Cart separation:', {
@@ -253,14 +265,21 @@ export default function CheckoutPage() {
     function360: function360Items.length,
     tube360: tube360Items.length
   });
-  const totals = calculateCartTotals(items);
+  const totals = calculateCartTotals(items, fulfilment);
 
   // Display totals: prefer the PayPal-bound quote (exists once payment has
   // started and is what will actually be captured), then the live cart quote
   // (server maths refreshed as the cart changes, see the effect above), and
   // only fall back to the client-side estimate if the server is unreachable.
   // Client math stays for display only; it never drives what PayPal charges.
-  const activeBreakdown = serverQuote?.breakdown ?? liveQuote;
+  // Only use a server breakdown priced for the delivery method chosen NOW:
+  // right after switching delivery/pickup the live quote is still the old one
+  // for ~0.4s, and showing its freight would be wrong.
+  const pricedForNow = (b?: ServerBreakdown | null) =>
+    !!b && (b.fulfilment ?? 'delivery') === fulfilment;
+  const activeBreakdown = pricedForNow(serverQuote?.breakdown)
+    ? serverQuote?.breakdown
+    : (pricedForNow(liveQuote) ? liveQuote : null);
   const displayTotals = (SERVER_PRICING_ENABLED && activeBreakdown)
     ? {
         subtotal: activeBreakdown.subtotal,
@@ -691,6 +710,7 @@ export default function CheckoutPage() {
         // Stripped: pdfDataUrl (will be read from shopping-cart)
       })),
       totals: payload.totals,
+      fulfilment: serverQuote?.breakdown?.fulfilment ?? fulfilment,
       testingMode: TESTING_MODE
     };
     
@@ -1217,8 +1237,10 @@ export default function CheckoutPage() {
           <span style={{ minWidth: "80px", textAlign: "right", paddingRight: "48px" }}>A${displayTotals.subtotal.toFixed(2)}</span>
         </div>
         <div className="flex justify-between text-gray-700">
-          <span>Shipping:</span>
-          <span style={{ minWidth: "80px", textAlign: "right", paddingRight: "48px" }}>A${displayTotals.shipping.toFixed(2)}</span>
+          <span>{isPickup ? 'Pickup from store:' : 'Shipping:'}</span>
+          <span style={{ minWidth: "80px", textAlign: "right", paddingRight: "48px" }}>
+            {isPickup && displayTotals.shipping === 0 ? 'Free' : `A$${displayTotals.shipping.toFixed(2)}`}
+          </span>
         </div>
         <div className="flex justify-between text-gray-700">
           <span>GST (10%):</span>
@@ -1268,11 +1290,23 @@ export default function CheckoutPage() {
         
         {/* Shipping Details Review */}
         <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-          <h3 className="font-semibold mb-2">Shipping To:</h3>
-          <p>{shippingDetails.name}</p>
-          {shippingDetails.companyName && <p>{shippingDetails.companyName}</p>}
-          <p>{shippingDetails.address}</p>
-          <p>{shippingDetails.suburb}, {shippingDetails.state} {shippingDetails.postcode}</p>
+          {isPickup ? (
+            <>
+              <h3 className="font-semibold mb-2">Pick up from our store:</h3>
+              <p>{COMPANY_INFO.address.street}, {COMPANY_INFO.address.suburb} {COMPANY_INFO.address.state} {COMPANY_INFO.address.postcode}</p>
+              <p className="text-sm text-gray-600 mb-2">We&apos;ll email you when your order is ready to collect.</p>
+              <p>{shippingDetails.name}</p>
+              {shippingDetails.companyName && <p>{shippingDetails.companyName}</p>}
+            </>
+          ) : (
+            <>
+              <h3 className="font-semibold mb-2">Shipping To:</h3>
+              <p>{shippingDetails.name}</p>
+              {shippingDetails.companyName && <p>{shippingDetails.companyName}</p>}
+              <p>{shippingDetails.address}</p>
+              <p>{shippingDetails.suburb}, {shippingDetails.state} {shippingDetails.postcode}</p>
+            </>
+          )}
           <p className="text-sm text-gray-600 mt-2">{shippingDetails.email}</p>
           <p className="text-sm text-gray-600">{shippingDetails.contactNumber}</p>
         <button
@@ -1303,7 +1337,7 @@ export default function CheckoutPage() {
             e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.08)";
           }}
         >
-          Edit Shipping Details
+          {isPickup ? 'Edit Details' : 'Edit Shipping Details'}
         </button>
       </div>
       
@@ -1385,7 +1419,9 @@ export default function CheckoutPage() {
 
                         const requestBody: CreateOrderRequest = {
                           items: buildServerOrderItems(items),
-                          shipping: shippingDetails
+                          fulfilment,
+                          // Pickup: no delivery address is sent or stored.
+                          shipping: shippingDetails && !isPickup
                             ? {
                                 firstName: shippingDetails.name.trim().split(' ')[0] || '',
                                 lastName: shippingDetails.name.trim().split(' ').slice(1).join(' ') || '',
@@ -1431,6 +1467,20 @@ export default function CheckoutPage() {
                           const quote: CreateOrderResponse = await res.json();
                           if (!quote.orderID) {
                             throw new Error('Server did not return an order ID');
+                          }
+
+                          // Safety net: the server must confirm it priced the SAME
+                          // delivery method the customer chose. A backend without
+                          // pickup support would return no `fulfilment` and charge
+                          // shipping on a "free pickup" order. Stop here instead:
+                          // the PayPal order was only created, never approved or
+                          // captured, so it simply expires and nothing is charged.
+                          if ((quote.breakdown?.fulfilment ?? 'delivery') !== fulfilment) {
+                            throw new Error(
+                              isPickup
+                                ? 'Store pickup is not available right now. Please choose delivery, or call us on 03 4720 3323.'
+                                : 'Could not confirm your delivery option. Please try again.'
+                            );
                           }
 
                           console.log('🧾 Server quote:', quote.amount, quote.breakdown);
@@ -1592,7 +1642,7 @@ export default function CheckoutPage() {
               transition: "all 0.4s ease"
             }}
           />
-          ← Back to Shipping
+          {isPickup ? '← Back to Details' : '← Back to Shipping'}
         </button>
       </div>
 </div>
@@ -1657,6 +1707,8 @@ export default function CheckoutPage() {
                 onDeveloperModeActivated={handleDeveloperModeActivated}
                 onCartEmailActivated={handleCartEmailActivated}  // NEW
                 initialDetails={shippingDetails || undefined}
+                fulfilment={fulfilment}
+                onFulfilmentChange={handleFulfilmentChange}
               />
               ) : (
                 <div ref={paymentSectionRef}>
