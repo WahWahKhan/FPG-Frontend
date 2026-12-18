@@ -11,6 +11,7 @@
 // Server-side only (used by the staff-gated get-customers API routes).
 
 import customersData from '../../data/customers.json';
+import { readSheetRows, INVOICE_TAB, QUOTE_TAB } from '../google-sheets/read-rows';
 
 export interface CustomerSuggestion {
   name: string;       // Contact name
@@ -23,50 +24,16 @@ export interface CustomerSuggestion {
   postcode: string;
 }
 
-// Quotations tab gid
-const QUOTATIONS_GID = '1082518051';
-
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 let cache: { data: CustomerSuggestion[]; fetchedAt: number } | null = null;
-
-export function parseCSVLine(line: string): string[] {
-  const values: string[] = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      inQuotes = !inQuotes;
-    } else if (char === ',' && !inQuotes) {
-      values.push(current.trim());
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  values.push(current.trim());
-  return values;
-}
-
-async function fetchRows(url: string): Promise<string[][]> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch sheet CSV: ${res.status}`);
-  const text = await res.text();
-  return text
-    .split('\n')
-    .filter(l => l.trim())
-    .slice(1) // header
-    .map(parseCSVLine);
-}
 
 type Partial8 = { [K in keyof CustomerSuggestion]?: string };
 
 /** Rows from both tabs, oldest first, mapped to the same shape. */
-async function loadRawRows(sheetId: string): Promise<Partial8[]> {
-  const base = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
+async function loadRawRows(): Promise<Partial8[]> {
   const [quoteRows, invoiceRows] = await Promise.all([
-    fetchRows(`${base}&gid=${QUOTATIONS_GID}`).catch(() => [] as string[][]),
-    fetchRows(base),
+    readSheetRows(QUOTE_TAB).catch(() => [] as string[][]),
+    readSheetRows(INVOICE_TAB),
   ]);
 
   // Quotations tab: B name, C email, N phone, O address, P suburb, Q state, R postcode.
@@ -132,10 +99,10 @@ function directoryCompany(email: string): string {
   return directoryCompanyByEmail.get(email.trim().toLowerCase()) || '';
 }
 
-export async function getCustomerSuggestions(sheetId: string): Promise<CustomerSuggestion[]> {
+export async function getCustomerSuggestions(): Promise<CustomerSuggestion[]> {
   const now = Date.now();
   if (!cache || now - cache.fetchedAt > CACHE_TTL_MS) {
-    const merged = mergeCustomers(await loadRawRows(sheetId));
+    const merged = mergeCustomers(await loadRawRows());
     for (const c of merged) {
       if (!c.company && c.email) c.company = directoryCompany(c.email);
     }

@@ -3,6 +3,7 @@
 // built from the Invoices and Quotations tabs (lib/invoice/customer-suggestions.ts).
 
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { invoiceSheetId } from '../../../lib/google-sheets/read-rows';
 import { requireStaff } from '../../../lib/staffAuth';
 import { getCustomerSuggestions, searchCustomers } from '../../../lib/invoice/customer-suggestions';
 
@@ -21,13 +22,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: 'Query must be at least 2 characters' });
   }
 
-  const sheetId = process.env.NEXT_PUBLIC_INVOICE_SHEET_ID;
+  const sheetId = invoiceSheetId();
   if (!sheetId) {
     return res.status(500).json({ error: 'Sheet ID not configured' });
   }
 
   try {
-    const all = await getCustomerSuggestions(sheetId);
+    const all = await getCustomerSuggestions();
     return res.status(200).json({ customers: searchCustomers(all, q) });
   } catch (error: any) {
     console.error('❌ get-customers error:', error);

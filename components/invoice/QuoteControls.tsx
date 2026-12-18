@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/router';
-import { API_BASE_URL } from '../../lib/checkout/checkout-config';
 import DocumentActions from './DocumentActions';
 
 interface QuoteControlsProps {
@@ -72,7 +71,7 @@ export default function QuoteControls({
           customerEmail: customerEmail,
         };
 
-        const response = await fetch(`${API_BASE_URL}/api/send-cart-email`, {
+        const response = await fetch('/api/invoices/email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(emailPayload)

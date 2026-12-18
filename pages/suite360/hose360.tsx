@@ -27,8 +27,8 @@ const HoseBuilder = () => {
     window.__PUBLIC_PATH__ = '/suite360/static/';
     
     const scripts = [
-      '/suite360/static/js/453.60f80263.js',
-      '/suite360/static/js/main.18c5620d.js'
+      '/suite360/static/js/342.62f3c2f9.js',
+      '/suite360/static/js/main.4c7227c2.js'
     ];
 
     const loadScriptSequentially = async (scripts: string[]) => {

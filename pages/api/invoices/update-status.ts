@@ -1,22 +1,28 @@
 // pages/api/invoices/update-status.ts
 
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { invoiceSheetId } from '../../../lib/google-sheets/read-rows';
+import { requireStaff } from '../../../lib/staffAuth';
 import { updateInvoiceStatus, batchUpdateInvoicesAsPaid } from '../../../lib/google-sheets/google-sheets-service';
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  // Staff only (see lib/staffAuth.ts).
+  if (!requireStaff(req, res)) return;
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const { invoiceNumbers, status, sheetId } = req.body;
+    const { invoiceNumbers, status } = req.body;
+    const sheetId = invoiceSheetId();
 
     // Validation
     if (!sheetId) {
-      return res.status(400).json({ error: 'Sheet ID is required' });
+      return res.status(400).json({ error: 'INVOICE_SHEET_ID is not set on the server.' });
     }
 
     if (!status || !['Paid', 'Unpaid', 'Pending'].includes(status)) {

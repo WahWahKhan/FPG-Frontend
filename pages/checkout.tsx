@@ -1237,9 +1237,9 @@ export default function CheckoutPage() {
           <span style={{ minWidth: "80px", textAlign: "right", paddingRight: "48px" }}>A${displayTotals.subtotal.toFixed(2)}</span>
         </div>
         <div className="flex justify-between text-gray-700">
-          <span>{isPickup ? 'Pickup from store:' : 'Shipping:'}</span>
+          <span>Shipping:</span>
           <span style={{ minWidth: "80px", textAlign: "right", paddingRight: "48px" }}>
-            {isPickup && displayTotals.shipping === 0 ? 'Free' : `A$${displayTotals.shipping.toFixed(2)}`}
+            {isPickup && displayTotals.shipping === 0 ? 'Store Pickup (Free)' : `A$${displayTotals.shipping.toFixed(2)}`}
           </span>
         </div>
         <div className="flex justify-between text-gray-700">

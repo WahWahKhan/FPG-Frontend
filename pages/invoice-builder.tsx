@@ -29,8 +29,6 @@ import CustomerDirectory from '../components/invoice/CustomerDirectory';
 import StaffGate from '../components/invoice/StaffGate';
 import SectionCard from '../components/invoice/SectionCard';
 
-const SHEET_ID = process.env.NEXT_PUBLIC_INVOICE_SHEET_ID || '';
-
 // Staff-only page: the builder (and its customer-data API calls) only mounts
 // after the staff passphrase is accepted. See lib/staffAuth.ts.
 export default function InvoiceBuilderPage() {
@@ -574,12 +572,9 @@ function InvoiceBuilder() {
                 </header>
 
                 {/* ── 1. Invoice Tracking Table ── */}
-                {SHEET_ID && (
-                  <InvoiceTrackingTable
-                    sheetId={SHEET_ID}
-                    refreshTrigger={trackingRefresh}
-                  />
-                )}
+                <InvoiceTrackingTable
+                  refreshTrigger={trackingRefresh}
+                />
 
                 {/* ── 2. Invoice / Quote Builder ── */}
                 <SectionCard

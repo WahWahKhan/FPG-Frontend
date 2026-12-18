@@ -79,7 +79,7 @@ export function requireStaff(req: NextApiRequest, res: NextApiResponse): boolean
     return false;
   }
   if (!isStaffRequest(req)) {
-    res.status(401).json({ error: 'Staff login required.' });
+    res.status(401).json({ error: 'Please sign in again: open the invoice builder in a new tab, sign in, then retry.' });
     return false;
   }
   res.setHeader('Cache-Control', 'private, no-store');

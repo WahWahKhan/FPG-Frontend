@@ -84,7 +84,7 @@ export const pickupParty = (heading = 'Pick Up From'): BrandedParty => {
 
 export const freightRow = (shippingCharge: number, fulfilment?: string): { label: string; value: string } =>
   fulfilment === 'pickup'
-    ? { label: 'Freight', value: 'Pickup' }
+    ? { label: 'Shipping', value: 'Store Pickup (Free)' }
     : { label: 'Shipping', value: shippingCharge === 0 ? 'Free' : money(shippingCharge) };
 
 export function renderBrandedDocument(o: BrandedDocOptions): jsPDF {

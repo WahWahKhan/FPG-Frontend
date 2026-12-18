@@ -24,7 +24,6 @@ export interface InvoiceRecord {
 }
 
 interface InvoiceTrackingTableProps {
-  sheetId: string;
   onSendReminder?: (invoiceNumber: string) => void;
   refreshTrigger?: number; // Increment this to force refresh
 }
@@ -38,7 +37,6 @@ const DAY_MS = 1000 * 60 * 60 * 24;
 const NOTICE_MS = 7000;
 
 const InvoiceTrackingTable = ({
-  sheetId,
   refreshTrigger
 }: InvoiceTrackingTableProps) => {
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
@@ -66,17 +64,14 @@ const InvoiceTrackingTable = ({
 
   const fetchInvoices = useCallback(async () => {
     try {
-      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
-      const response = await fetch(csvUrl);
-
+      const response = await fetch('/api/invoices/list', { cache: 'no-store' });
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        throw new Error(data.error || `HTTP error! status: ${response.status}`);
       }
 
-      const csvText = await response.text();
-      const lines = csvText.split('\n').filter(line => line.trim());
-
-      if (lines.length < 2) {
+      const rows: string[][] = data.rows || [];
+      if (!rows.length) {
         setInvoices([]);
         setArchivedCount(0);
         setDuplicateCount(0);
@@ -86,29 +81,7 @@ const InvoiceTrackingTable = ({
 
       const parsedInvoices: InvoiceRecord[] = [];
 
-      // Parse CSV (skip header row)
-      for (let i = 1; i < lines.length; i++) {
-        const line = lines[i];
-        if (!line.trim()) continue;
-
-        // Better CSV parsing to handle commas in content
-        const values: string[] = [];
-        let current = '';
-        let inQuotes = false;
-
-        for (let j = 0; j < line.length; j++) {
-          const char = line[j];
-          if (char === '"') {
-            inQuotes = !inQuotes;
-          } else if (char === ',' && !inQuotes) {
-            values.push(current.trim());
-            current = '';
-          } else {
-            current += char;
-          }
-        }
-        values.push(current.trim());
-
+      for (const values of rows) {
         // Skip if no invoice number
         if (!values[0] || values[0].trim() === '') {
           continue;
@@ -187,9 +160,9 @@ const InvoiceTrackingTable = ({
       setError(`Unable to load invoices. ${err.message}`);
       setLoading(false);
     }
-  }, [sheetId]);
+  }, []);
 
-  // Fetch on mount and when sheetId or refreshTrigger changes
+  // Fetch on mount and when refreshTrigger changes
   useEffect(() => {
     fetchInvoices();
   }, [fetchInvoices, refreshTrigger]);
@@ -281,7 +254,7 @@ const InvoiceTrackingTable = ({
       const res = await fetch('/api/invoices/update-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ invoiceNumbers: numbers, status: 'Paid', sheetId }),
+        body: JSON.stringify({ invoiceNumbers: numbers, status: 'Paid' }),
       });
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.success) throw new Error(result.error || `HTTP ${res.status}`);

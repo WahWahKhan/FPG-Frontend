@@ -180,7 +180,7 @@ export default function ShippingForm({
         <div className="grid gap-3 sm:grid-cols-2">
           {([
             { value: 'delivery', title: 'Deliver to my address', note: 'Shipping is added at checkout' },
-            { value: 'pickup', title: 'Pick up from our store', note: `Free. ${COMPANY_INFO.address.suburb} ${COMPANY_INFO.address.state}` },
+            { value: 'pickup', title: 'Pick up from our store', note: `${COMPANY_INFO.address.suburb}, ${COMPANY_INFO.address.state}` },
           ] as { value: Fulfilment; title: string; note: string }[]).map(opt => {
             const checked = fulfilment === opt.value;
             return (
@@ -215,7 +215,7 @@ export default function ShippingForm({
             {COMPANY_INFO.pickup.hours.map(h => (
               <p key={h.days}>{h.days}: {h.time}</p>
             ))}
-            <p className="mt-2">Pay online now. We&apos;ll email you when your order is ready, so please wait for that email before you come in. Bring your order number or confirmation email.</p>
+            <p className="mt-2">Pay online now. You&apos;ll receive an email when your order is ready. Please wait for that email before you come in. Bring your Order Number OR Confirmation Email.</p>
           </div>
         )}
       </fieldset>

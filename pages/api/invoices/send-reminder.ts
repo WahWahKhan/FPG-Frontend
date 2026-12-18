@@ -2,6 +2,8 @@
 // Simplified version - sends reminder email without PDF attachment
 
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { invoiceSheetId } from '../../../lib/google-sheets/read-rows';
+import { requireStaff } from '../../../lib/staffAuth';
 import { incrementReminderCount } from '../../../lib/google-sheets/google-sheets-service';
 import { generateReminderEmailTemplates } from '../../../lib/email/reminder-email-templates';
 
@@ -9,12 +11,16 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  // Staff only (see lib/staffAuth.ts).
+  if (!requireStaff(req, res)) return;
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const { invoiceData, sheetId } = req.body;
+    const { invoiceData } = req.body;
+    const sheetId = invoiceSheetId();
 
     // Validation
     if (!invoiceData || !invoiceData.invoiceNumber) {
@@ -22,7 +28,7 @@ export default async function handler(
     }
 
     if (!sheetId) {
-      return res.status(400).json({ error: 'Sheet ID is required' });
+      return res.status(400).json({ error: 'INVOICE_SHEET_ID is not set on the server.' });
     }
 
     // Calculate days overdue
