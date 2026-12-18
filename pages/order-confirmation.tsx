@@ -12,6 +12,7 @@ import { FiX } from 'react-icons/fi';
 import { IItemCart } from '../types/cart';
 // Direct import (not lib/invoice/index) so this page doesn't pull in jsPDF.
 import { COMPANY_INFO } from '../lib/invoice/invoice-config';
+import ReviewPopup from '../components/modules/ReviewPopup';
 
 // ========================================
 // TYPE DEFINITIONS
@@ -118,9 +119,6 @@ export default function OrderConfirmation() {
   const [currentPDFUrl, setCurrentPDFUrl] = useState<string>('');
   const [isMobile, setIsMobile] = useState(false);
   const [showReviewPopup, setShowReviewPopup] = useState(false);
-
-  // ✅ UPDATED: Direct link to Google review compose screen
-  const GOOGLE_REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJfy1tJfHbJmsRpwIYaODkxxo';
 
   // Detect mobile on mount
   useEffect(() => {
@@ -835,9 +833,9 @@ export default function OrderConfirmation() {
                   <span className="text-gray-900">{formatCurrency(orderData.totals.subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">{isPickupOrder ? 'Pickup from store' : 'Shipping'}</span>
+                  <span className="text-gray-600">Shipping</span>
                   <span className="text-gray-900">
-                    {isPickupOrder && orderData.totals.shipping === 0 ? 'Free' : formatCurrency(orderData.totals.shipping)}
+                    {isPickupOrder && orderData.totals.shipping === 0 ? 'Store Pickup (Free)' : formatCurrency(orderData.totals.shipping)}
                   </span>
                 </div>
                 <div className="flex justify-between pb-2 border-b border-gray-300">
@@ -1027,75 +1025,8 @@ export default function OrderConfirmation() {
         </div>
       </div>
 
-      {/* ✅ UPDATED: Google Review Modal - centered overlay, much more prominent */}
-      {showReviewPopup && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center px-4"
-          style={{ background: 'rgba(0,0,0,0.55)' }}
-          onClick={() => setShowReviewPopup(false)}
-        >
-          <div
-            className="relative w-full max-w-md bg-white rounded-3xl p-8 text-center"
-            style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.2)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Close button */}
-            <button
-              onClick={() => setShowReviewPopup(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition text-2xl leading-none"
-              aria-label="Close"
-            >
-              ×
-            </button>
-
-            {/* Google G logo */}
-            <div className="flex justify-center mb-4">
-              <svg width="48" height="48" viewBox="0 0 48 48">
-                <path fill="#4285F4" d="M44.5 20H24v8h11.7C34.2 33.6 29.7 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 2.9l6-6C34.5 6.1 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 19.7-8 19.7-20 0-1.3-.1-2.7-.2-4z"/>
-                <path fill="#34A853" d="M6.3 14.7l6.6 4.8C14.5 16 19 13 24 13c3 0 5.8 1.1 7.9 2.9l6-6C34.5 6.1 29.5 4 24 4c-7.7 0-14.4 4.4-17.7 10.7z"/>
-                <path fill="#FBBC05" d="M24 44c5.4 0 10.3-1.9 14.1-5l-6.5-5.3C29.8 35.5 27 36.5 24 36.5c-5.7 0-10.5-3.8-12.2-9l-6.6 5.1C8.9 39.8 15.9 44 24 44z"/>
-                <path fill="#EA4335" d="M44.5 20H24v8h11.7c-.8 2.3-2.3 4.3-4.3 5.7l6.5 5.3C42 35.3 44.5 30 44.5 24c0-1.3-.1-2.7-.2-4z"/>
-              </svg>
-            </div>
-
-            {/* Stars */}
-            <div className="flex justify-center gap-1 mb-4">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <svg key={s} width="32" height="32" viewBox="0 0 24 24" fill="#FACC15">
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                </svg>
-              ))}
-            </div>
-
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Enjoyed your ordering experience?</h2>
-            <p className="text-gray-500 text-sm mb-6">
-              Help other customers find us by leaving a quick Google review. It takes less than 30 seconds!
-            </p>
-
-            <a
-              href={GOOGLE_REVIEW_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block w-full py-3 rounded-full font-bold text-black text-base transition-all duration-200 mb-3"
-              style={{
-                background: "radial-gradient(ellipse at center, rgba(250,204,21,0.9) 20%, rgba(250,204,21,0.7) 60%, rgba(255,215,0,0.8) 100%)",
-                border: "1px solid rgba(255,215,0,0.9)",
-                boxShadow: "0 10px 30px rgba(250,204,21,0.4)",
-                textDecoration: "none"
-              }}
-            >
-              Leave a Google Review
-            </a>
-
-            <button
-              onClick={() => setShowReviewPopup(false)}
-              className="block w-full py-2 rounded-full text-sm text-gray-400 hover:text-gray-600 transition bg-transparent border-0 cursor-pointer"
-            >
-              Maybe later
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Google review prompt */}
+      {showReviewPopup && <ReviewPopup onClose={() => setShowReviewPopup(false)} />}
 
       {/* PDF Modal - Only for desktop */}
       {!isMobile && showPDFModal && currentPDFUrl && typeof document !== 'undefined' && createPortal(
