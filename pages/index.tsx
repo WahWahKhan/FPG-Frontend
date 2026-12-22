@@ -3,10 +3,9 @@ import CompanyNewsBanner from "../components/CompanyNewsBanner";
 import type { GetStaticProps, NextPage } from "next";
 import { BannerItem, fetchBannerItems } from "../lib/banner/fetchBannerItems";
 import Head from "next/head";
+import { BANNER_SHEET_ID } from "../lib/banner/sheetId";
 import { getGoogleRating, type GoogleRating } from "../lib/google-reviews/getGoogleRating";
 
-// Google Sheet that feeds the company news banner
-const BANNER_SHEET_ID = "1SU_ZgDtJ0iAx95Bey0J-KfjuBMafs0vviuarjZtZSYk";
 
 type HomeProps = {
   bannerItems: BannerItem[] | null;
