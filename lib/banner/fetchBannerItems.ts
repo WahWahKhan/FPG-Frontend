@@ -26,7 +26,7 @@ export interface BannerItem {
 const FETCH_TIMEOUT_MS = 8000;
 
 /** Splits one CSV line, keeping commas inside double quotes (same as before). */
-function parseCsvLine(line: string): string[] {
+export function parseCsvLine(line: string): string[] {
   const values: string[] = [];
   let current = '';
   let inQuotes = false;

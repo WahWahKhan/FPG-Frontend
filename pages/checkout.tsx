@@ -37,6 +37,7 @@ import { COMPANY_INFO } from '../lib/invoice/invoice-config';
 // PHASE 1 - Component imports
 import CheckoutProgress from '../components/checkout/CheckoutProgress';
 import PDFModal from '../components/shared/PDFModal';
+import CheckoutNotice from '../components/modules/SiteNotice/CheckoutNotice';
 import DuplicateItemsPrompt from '../components/checkout/DuplicateItemsPrompt';
 
 // PHASE 3 - ShippingForm component
@@ -1697,6 +1698,8 @@ export default function CheckoutPage() {
                 </div>
               )}
               
+              <CheckoutNotice />
+
               {/* Order Summary (Always Visible) */}
               {renderOrderSummary()}
               

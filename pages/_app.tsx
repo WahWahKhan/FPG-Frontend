@@ -10,6 +10,7 @@ import { Tube360Provider } from '../context/Tube360Context';
 import { AnimatePresence, motion } from "framer-motion";
 import type { AppProps } from "next/app";
 import InAppChat from '../components/InAppChat';
+import SiteNotice from '../components/modules/SiteNotice';
 import Head from "next/head";
 import "styles/globals.css";
 import axios from "axios";
@@ -255,6 +256,8 @@ function AppContent({ Component, pageProps, router }: AppProps) {
         </AnimatePresence>
       </main>
       <Footer />
+
+      <SiteNotice />
 
       {/* Chat component now has access to cart state */}
       <InAppChat 

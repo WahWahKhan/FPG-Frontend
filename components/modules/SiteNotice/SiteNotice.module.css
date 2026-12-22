@@ -1,0 +1,221 @@
+/* Corner announcement card: same 3D glass family as the Google review popup.
+   Bottom-left on desktop (chat is bottom-right); a bottom sheet on phones. */
+
+.christmas { --a: #b91c1c; --b: #14532d; --tint: #fef2f2; }
+.newyear   { --a: #4c1d95; --b: #0f172a; --tint: #f5f3ff; }
+.easter    { --a: #7c3aed; --b: #db2777; --tint: #faf5ff; }
+.holiday   { --a: #0e7490; --b: #155e75; --tint: #ecfeff; }
+.delivery  { --a: #3f3f46; --b: #18181b; --tint: #fefce8; }
+.sale      { --a: #dc2626; --b: #9a3412; --tint: #fff7ed; }
+.info      { --a: #27272a; --b: #52525b; --tint: #fefce8; }
+
+.card {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  z-index: 1001; /* above the chat button, below dialogs */
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+  text-align: center;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 215, 0, 0.75);
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 60%, var(--tint) 100%);
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.35),
+    0 8px 30px rgba(250, 204, 21, 0.35),
+    inset 0 -2px 0 rgba(202, 138, 4, 0.25);
+}
+
+@media (min-width: 640px) {
+  .card {
+    left: 1.5rem;
+    right: auto;
+    bottom: 1.5rem;
+    width: 22rem;
+  }
+}
+
+.banner {
+  position: relative;
+  height: 5.25rem;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(135deg, var(--a), var(--b));
+}
+
+/* Drifting specks: snow, confetti, sparkle. */
+.speck {
+  position: absolute;
+  top: -10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  animation: drift 5s linear infinite;
+}
+.speck:nth-child(even) {
+  width: 4px;
+  height: 4px;
+  background: #fde047;
+}
+
+@keyframes drift {
+  from { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  to { transform: translate(14px, 6.5rem); opacity: 0; }
+}
+
+.medallion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  margin: -38px auto 0.5rem;
+  border-radius: 50%;
+  border: 2px solid rgba(250, 204, 21, 0.8);
+  background: linear-gradient(180deg, #ffffff 0%, #f4f4f5 100%);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.2),
+    inset 0 2px 0 #ffffff,
+    inset 0 -3px 6px rgba(0, 0, 0, 0.07);
+  animation: bob 3s ease-in-out infinite;
+}
+
+.emblem {
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.22));
+}
+
+@keyframes bob {
+  50% { transform: translateY(-4px); }
+}
+
+.body {
+  padding: 0 1.25rem 0.75rem;
+}
+
+.rows {
+  margin: 0 0 0.875rem;
+  text-align: left;
+  border-radius: 1rem;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: var(--tint);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.8125rem;
+}
+.row + .row {
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+}
+.row dt { color: #52525b; }
+.row dd { margin: 0; font-weight: 700; color: #18181b; text-align: right; }
+
+/* A true circle: equal sides and no padding (base.css pads every button). */
+.card .close {
+  position: absolute;
+  top: 0.625rem;
+  right: 0.625rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.card .cta {
+  display: block;
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
+.card .later {
+  display: block;
+  width: 100%;
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  color: #71717a;
+  cursor: pointer;
+}
+.card .later:hover { color: #3f3f46; }
+
+/* The small tab the card shrinks into. */
+button.tab {
+  position: fixed;
+  left: 1rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 900; /* above the footer heading, below the chat and dialogs */
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(17rem, calc(100vw - 7rem));
+  padding: 0.3rem 0.95rem 0.3rem 0.35rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* Solid, so page text never shows through the glass. */
+button.tab:global(.glass-btn) {
+  background-color: #fff;
+}
+
+.tabIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--a), var(--b));
+}
+.tabIcon span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+}
+.tabIcon svg { width: 22px; height: 22px; }
+
+.tabText {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* One line on the checkout page. */
+.checkout {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(202, 138, 4, 0.5);
+  background: var(--tint);
+}
+.checkout svg { width: 34px; height: 34px; flex-shrink: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .speck { display: none; }
+  .medallion { animation: none; }
+}

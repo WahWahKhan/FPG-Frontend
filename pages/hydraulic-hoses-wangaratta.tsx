@@ -79,7 +79,7 @@ const faqs = [
   },
   {
     q: "Do you ship hydraulic parts and hoses?",
-    a: "Yes. Orders placed before 4pm are dispatched the same day. Shipping is a flat A$12.85 per order (GST added at checkout). Tubes longer than 1 metre ship at a flat A$80 to cover the extra freight for longer lengths; it's the actual freight cost and we don't add a margin to it.",
+    a: "Yes. Orders placed before 4pm on weekdays are dispatched the same day (not on weekends or public holidays). Shipping is a flat A$12.85 per order (GST added at checkout). Tubes longer than 1 metre ship at a flat A$80 to cover the extra freight for longer lengths; it's the actual freight cost and we don't add a margin to it.",
   },
   {
     q: "Can I bring my hose or fittings in?",
@@ -167,7 +167,7 @@ const WangarattaPage: NextPage<WangarattaProps> = ({ googleRating }) => {
               <div className="flex flex-wrap gap-2">
                 <span className={pill}>Open 7 days</span>
                 <span className={pill}>Walk-ins welcome</span>
-                <span className={pill}>Order before 4pm for same-day dispatch</span>
+                <span className={pill}>Order before 4pm weekdays for same-day dispatch</span>
               </div>
               <div className="mt-2 flex flex-wrap gap-4">
                 <GlassButton href={PHONE_TEL}>Call {PHONE_DISPLAY}</GlassButton>
