@@ -3,6 +3,8 @@ import React from "react";
 import Head from "next/head";
 import { FiDownload, FiFileText } from "react-icons/fi";
 
+import JsonLd from "@/modules/JsonLd";
+import { breadcrumbList } from "../lib/seo/schema";
 interface DownloadFile {
   id: string;
   title: string;
@@ -85,6 +87,7 @@ const DownloadsPage = () => {
       <title>Technical Downloads | FluidPower Group</title>
       <meta name="description" content="Download BSP and JIC thread identification sheets, hydraulic hose crimp charts and technical reference guides from FluidPower Group." />
     </Head>
+      <JsonLd id="ld-breadcrumb" data={breadcrumbList([{ name: "Home", path: "/" }, { name: "Technical Downloads", path: "/downloads" }])} />
     <div
       className="min-h-screen w-full py-20 px-4 sm:px-6 lg:px-8"
       style={{

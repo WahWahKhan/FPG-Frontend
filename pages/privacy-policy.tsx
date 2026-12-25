@@ -1,6 +1,8 @@
 import { NextPage } from "next";
 import Head from "next/head";
 
+import JsonLd from "@/modules/JsonLd";
+import { breadcrumbList } from "../lib/seo/schema";
 const Section = ({
   title,
   children,
@@ -26,6 +28,7 @@ const PrivacyPolicyPage: NextPage = () => {
           content="How FluidPower Group Pty Ltd collects, holds, uses and discloses your personal information, in accordance with the Privacy Act 1988 (Cth) and the Australian Privacy Principles."
         />
       </Head>
+      <JsonLd id="ld-breadcrumb" data={breadcrumbList([{ name: "Home", path: "/" }, { name: "Privacy Policy", path: "/privacy-policy" }])} />
 
       <div className="wrapper px-8 md:px-12 py-6 sm:py-12 lg:py-16 flex flex-col gap-6 sm:gap-16">
         <div className="flex flex-col gap-4 sm:gap-8 items-center text-center">

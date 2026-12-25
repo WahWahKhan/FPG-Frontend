@@ -3,6 +3,10 @@ import Image from 'next/image';
 import db from "db";
 import Head from 'next/head';
 
+import JsonLd from "@/modules/JsonLd";
+import { breadcrumbList } from "../lib/seo/schema";
+import FaqSection from "@/modules/FaqSection";
+import { SERVICES_FAQS } from "../lib/seo/faqs";
 const Services = () => {
   const [hoveredService, setHoveredService] = useState<string | null>(null);
   const [expandedService, setExpandedService] = useState<string | null>(null);
@@ -127,6 +131,7 @@ const Services = () => {
         <title>Services | FluidPower Group</title>
         <meta name="description" content="Offering Range of Services including Tube Bending, Hose Assembly, Laser Sheet Metal Cutting, Sheet Metal Press Bending, Tube Flaring & Cutting Ring Assembly and Pressure Testing." />
       </Head>
+      <JsonLd id="ld-breadcrumb" data={breadcrumbList([{ name: "Home", path: "/" }, { name: "Services", path: "/services" }])} />
     <div className="flex flex-col w-full">
       <div className="bg-white min-h-screen relative overflow-hidden">
         {/* Background gradient overlay */}
@@ -299,6 +304,7 @@ const Services = () => {
         </div>
       </div>
 
+<FaqSection id="services" faqs={SERVICES_FAQS} />
       {/* Modal Animation Styles */}
       <style dangerouslySetInnerHTML={{
         __html: `

@@ -4,6 +4,8 @@ import db from "db";
 import type { NextPage } from "next";
 import Head from 'next/head';
 
+import JsonLd from "@/modules/JsonLd";
+import { breadcrumbList } from "../lib/seo/schema";
 const Design: NextPage = () => {
   return (
     <>
@@ -11,6 +13,7 @@ const Design: NextPage = () => {
       <title>Design | FluidPower Group</title>
       <meta name="description" content="Custom hydraulic system design, build and installation. Our engineers also offer 3D design and drafting services. Talk to us about your project." />
     </Head>
+      <JsonLd id="ld-breadcrumb" data={breadcrumbList([{ name: "Home", path: "/" }, { name: "Design", path: "/design" }])} />
     <div className="flex flex-col w-full">
       {/* Design Section - Moved from homepage */}
       <div className="wrapper px-8 md:px-12  flex flex-col gap-10 mb-32">

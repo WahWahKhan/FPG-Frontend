@@ -42,6 +42,16 @@ const nextConfig = {
     formats: ['image/webp', 'image/avif'],
   },
   
+  async headers() {
+    return [
+      {
+        // Hose360 app files. Every name contains a hash of its content, so a changed file always has a
+        // new name and browsers can safely keep their copy instead of re-checking it on every visit.
+        source: '/suite360/static/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ];
+  },
   async redirects() {
     return [
       // ========================================

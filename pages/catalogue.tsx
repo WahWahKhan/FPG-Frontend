@@ -12,6 +12,10 @@ import Head from 'next/head';
 import { GetStaticProps } from 'next';
 import { fetchCategories } from 'utils/swell/fetchCategories';
 
+import JsonLd from "@/modules/JsonLd";
+import { breadcrumbList } from "../lib/seo/schema";
+import FaqSection from "@/modules/FaqSection";
+import { CATALOGUE_FAQS } from "../lib/seo/faqs";
 interface CataloguePageProps {
   categories: Category[];
   error?: string;
@@ -55,6 +59,7 @@ const CataloguePage = ({ categories, error }: CataloguePageProps) => {
         <title>Products | FluidPower Group</title>
         <meta name="description" content="Browse our full range of hydraulic hoses, steel tubes, fittings, adaptors, valves, quick couplings and accessories. Quality hydraulic products Australia-wide." />
       </Head>
+      <JsonLd id="ld-breadcrumb" data={breadcrumbList([{ name: "Home", path: "/" }, { name: "Products", path: "/catalogue" }])} />
       {/* Phones: 16px total side margin (was 32px wrapper + 32px inner = 64px,
           which left the carousel only ~1 tile wide with no room to show the
           neighbouring tiles). md and up unchanged. */}
@@ -79,6 +84,7 @@ const CataloguePage = ({ categories, error }: CataloguePageProps) => {
           </div>
         </div>
       </div>
+<FaqSection id="catalogue" faqs={CATALOGUE_FAQS} />
     </>
   );
 };

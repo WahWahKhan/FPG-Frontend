@@ -21,6 +21,7 @@ import { gaEvent } from '../lib/ga4';
 import { INTERNAL_DEVICE_BOOT_SCRIPT } from '../lib/internalDevice';
 import { CLARITY_ID, clarityBootScript } from '../lib/clarity';
 import { warmImages } from '../utils/warmImages';
+import { businessSchema, websiteSchema, jsonLdString } from '../lib/seo/schema';
 import { buyOptions } from '@/modules/Header/MenuHeader/BuyMenuHeader';
 
 // Create a new component that has access to CartContext
@@ -162,82 +163,9 @@ function AppContent({ Component, pageProps, router }: AppProps) {
           <meta name="twitter:title" content="FluidPower Group | Hydraulic Hoses, Fittings & Custom Solutions" key="twitter:card:title" />
           <meta name="twitter:description" content="Australia's growing hydraulics company delivering hydraulic products & custom solutions." key="twitter:card:desc" />
           <meta name="twitter:image" content="https://www.fluidpowergroup.com.au/og-default.jpg" key="twitter:card:img" />
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "LocalBusiness",
-                "name": "FluidPower Group",
-                "alternateName": [
-                  "Fluid Power Group",
-                  "FluidPower",
-                  "Fluid Power",
-                  "FPG",
-                  "FluidPower Group Wangaratta"
-                ],
-                "description": "Australia's hydraulics company providing competitive prices using new technology and cutting edge services to deliver products & custom hydraulic solutions.",
-                "url": "https://www.fluidpowergroup.com.au",
-                "telephone": "+61347203323",
-                "email": "info@fluidpowergroup.com.au",
-                "image": "https://www.fluidpowergroup.com.au/logo-schema.png",
-                "address": {
-                  "@type": "PostalAddress",
-                  "streetAddress": "44a Murrell St",
-                  "addressLocality": "Wangaratta",
-                  "addressRegion": "VIC",
-                  "postalCode": "3677",
-                  "addressCountry": "AU"
-                },
-                "geo": {
-                  "@type": "GeoCoordinates",
-                  "latitude": -36.3582,
-                  "longitude": 146.3132
-                },
-                "openingHoursSpecification": [
-                  {
-                    "@type": "OpeningHoursSpecification",
-                    "dayOfWeek": ["Tuesday", "Wednesday", "Thursday", "Friday", "Monday"],
-                    "opens": "08:00",
-                    "closes": "17:00"
-                  },
-                  {
-                    "@type": "OpeningHoursSpecification",
-                    "dayOfWeek": ["Saturday", "Sunday"],
-                    "opens": "09:00",
-                    "closes": "17:00"
-                  }
-                ],
-                "sameAs": [
-                  "https://www.instagram.com/fluidpowergroup/",
-                  "https://www.facebook.com/p/FluidPower-Group-100067417586106/"
-                ],
-                "priceRange": "$$",
-                "currenciesAccepted": "AUD",
-                "paymentAccepted": "PayPal",
-                "areaServed": "Australia"
-              })
-            }}
-          />
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "WebSite",
-                "name": "FluidPower Group",
-                "url": "https://www.fluidpowergroup.com.au",
-                "potentialAction": {
-                  "@type": "SearchAction",
-                  "target": {
-                    "@type": "EntryPoint",
-                    "urlTemplate": "https://www.fluidpowergroup.com.au/catalogue?search={search_term_string}"
-                  },
-                  "query-input": "required name=search_term_string"
-                }
-              })
-            }}
-          />
+          {/* Business + site structured data: lib/seo/schema.ts */}
+          <script type="application/ld+json" key="ld-business" dangerouslySetInnerHTML={{ __html: jsonLdString(businessSchema) }} />
+          <script type="application/ld+json" key="ld-website" dangerouslySetInnerHTML={{ __html: jsonLdString(websiteSchema) }} />
         </Head>
 
         <AnimatePresence
