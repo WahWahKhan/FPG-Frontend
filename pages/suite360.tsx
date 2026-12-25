@@ -5,6 +5,10 @@ import Image from "next/image";
 import { FiHelpCircle, FiX } from "react-icons/fi";
 import Head from 'next/head';
 
+import JsonLd from "@/modules/JsonLd";
+import FaqSection from "@/modules/FaqSection";
+import { SUITE360_FAQS } from "../lib/seo/faqs";
+import { breadcrumbList } from "../lib/seo/schema";
 interface Product {
   id: string;
   title: string;
@@ -93,6 +97,7 @@ const BuyPage = () => {
       <title>Suite360 | FluidPower Group</title>
       <meta name="description" content="Build your custom hydraulic solution with Suite360. Configure custom hose assemblies, tractor hydraulic kits, function kits and bent steel tubes online in minutes." />
     </Head>
+      <JsonLd id="ld-breadcrumb" data={breadcrumbList([{ name: "Home", path: "/" }, { name: "Suite360", path: "/suite360" }])} />
     <div 
       className="min-h-screen w-full flex items-center justify-center relative overflow-hidden"
       style={{
@@ -539,6 +544,7 @@ const BuyPage = () => {
         </motion.div>
       )}
     </div>
+    <FaqSection id="suite360" faqs={SUITE360_FAQS} />
     </>
   );
 };

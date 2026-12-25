@@ -33,6 +33,7 @@ import { fetchSeriesDetails, fetchSeriesDetailsBySlug, fetchBreadcrumbs, fetchSi
 import { sortProductsAlphanumerically } from '../../utils/productSorting';
 import { findLiveFamilyCategorySlug } from 'utils/swell/findLiveFamilyCategory';
 
+import { ORG_ID, flatShippingDetails } from '../../lib/seo/schema';
 interface ProductPageProps {
   initialItems: IItemCart[];
   initialSubcategories: any[];
@@ -336,22 +337,38 @@ const ProductPage = ({ initialItems, initialSubcategories, series, breadcrumbs, 
                   "item": {
                     "@type": "Product",
                     "name": item.name,
+                    "sku": item.name,
                     "mpn": item.name,
-                    "image": series.images[0] || "",
+                    ...(series.images?.[0] ? { "image": series.images[0] } : {}),
                     "description": derivedDescription,
+                    "category": series.name,
+                    "url": `https://www.fluidpowergroup.com.au/products/${series.slug}`,
                     "brand": {
                       "@type": "Brand",
                       "name": "FluidPower Group"
                     },
                     "offers": {
                       "@type": "Offer",
+                      "url": `https://www.fluidpowergroup.com.au/products/${series.slug}`,
                       "priceCurrency": "AUD",
                       "price": item.price,
+                      // Prices on the site are shown excluding GST (GST is added at checkout).
+                      "priceSpecification": {
+                        "@type": "UnitPriceSpecification",
+                        "price": item.price,
+                        "priceCurrency": "AUD",
+                        "valueAddedTaxIncluded": false
+                      },
                       "availability": (item.stock ?? 0) > 0
                         ? "https://schema.org/InStock"
                         : "https://schema.org/OutOfStock",
+                      "availableDeliveryMethod": "https://schema.org/OnSitePickup",
+                      // Flat A$12.85 shipping. Steel tubes are left out: over 1 metre they ship
+                      // at a flat A$80, which one flat rate here would misstate.
+                      ...(STEEL_TUBES_LEAF_SLUGS.has(series.slug) ? {} : { "shippingDetails": flatShippingDetails }),
                       "seller": {
                         "@type": "Organization",
+                        "@id": ORG_ID,
                         "name": "FluidPower Group"
                       }
                     }

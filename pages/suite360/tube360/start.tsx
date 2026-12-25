@@ -10,6 +10,8 @@ import Image from 'next/image';
 import { useTube360 } from '../../../context/Tube360Context';
 import Head from 'next/head';
 
+import JsonLd from "@/modules/JsonLd";
+import { breadcrumbList } from "../../../lib/seo/schema";
 // Animation variants
 const fadeInUp = {
   initial: { opacity: 0, y: 60 },
@@ -65,6 +67,7 @@ export default function Start() {
       <title>Tube360 | FluidPower Group</title>
       <meta name="description" content="Order custom CNC-bent hydraulic steel tubes online. Choose carbon or stainless, metric or imperial, flared or cutting-ring ends and enter your bends for an instant price - or upload your drawing for a quote." />
     </Head>
+      <JsonLd id="ld-breadcrumb" data={breadcrumbList([{ name: "Home", path: "/" }, { name: "Suite360", path: "/suite360" }, { name: "Tube360", path: "/suite360/tube360/start" }])} />
     <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-6 py-20">
       {/* Background gradient */}
       <div

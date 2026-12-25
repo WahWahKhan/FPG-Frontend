@@ -18,7 +18,7 @@ const Logo = ({ type = "header" }: ILogoProps) => {
     <Anchor href="/">
       <div className="relative h-[112px] w-[275px] overflow-hidden">
         <Image
-        src={`${process.env.NEXT_PUBLIC_BASE_URL || ''}${logoError ? '/logo-header.png' : '/fluidpower_logo_transparent.gif'}`}
+        src={`${process.env.NEXT_PUBLIC_BASE_URL || ''}${logoError ? '/logo-header.png' : '/fluidpower_logo_transparent.webp'}`}
         alt="Site logo"
         width={275}
         height={112}

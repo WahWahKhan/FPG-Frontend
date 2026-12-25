@@ -10,6 +10,8 @@ import Image from 'next/image';
 import { useTrac360 } from '../../../context/Trac360Context';
 import Head from 'next/head';
 
+import JsonLd from "@/modules/JsonLd";
+import { breadcrumbList } from "../../../lib/seo/schema";
 // Animation variants
 const fadeInUp = {
   initial: { opacity: 0, y: 60 },
@@ -64,6 +66,7 @@ export default function Start() {
       <title>Trac360 | FluidPower Group</title>
       <meta name="description" content="Get complete hydraulic solution for your tractors. Select Valves, hoses, fittings, adaptors, joysticks and cables — matched precisely to your specs." />
     </Head>
+      <JsonLd id="ld-breadcrumb" data={breadcrumbList([{ name: "Home", path: "/" }, { name: "Suite360", path: "/suite360" }, { name: "Trac360", path: "/suite360/trac360/start" }])} />
     <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-6 py-20">
       {/* Background gradient */}
       <div
